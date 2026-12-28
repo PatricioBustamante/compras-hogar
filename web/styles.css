@@ -1,0 +1,31 @@
+/*
+ * Styles that belong only to this app. Everything else comes from the design system (design-system/).
+ * To change a color or size just for this app, redefine its variable here, for example:
+ * :root { --ds-color-action: #1e6ef4; }
+ */
+.prices .ds-group + .ds-group { margin-top: var(--ds-space-4); }
+.ideas { margin-block: var(--ds-space-4); }
+/* A new product starts with one empty store: there is nothing to remove yet. */
+#options > [data-id=""]:only-child .ds-row--danger { display: none; }
+/* Room editor: the name is the row itself, so it reads from the left. */
+.room-row .ds-symbol { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--ds-category); font-weight: var(--ds-weight-semibold); }
+.room-row { flex-wrap: nowrap; padding-right: var(--ds-space-2); }
+.room-row input { text-align: left; }
+.room-row .ds-icon-button { border: 0; background: none; color: var(--ds-color-danger); }
+.room-row .ds-button { flex: none; background: none; color: var(--ds-color-action-text); }
+/* Budget: one bar with what is spent (solid) and what the list would add (soft). */
+.budget { display: block; width: 100%; margin-bottom: var(--ds-space-5); padding: var(--ds-space-4) 20px; border: 0; text-align: left; }
+.budget > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ds-space-3); font-variant-numeric: tabular-nums; }
+.budget small { color: var(--ds-color-text-secondary); font-size: var(--ds-text-subheadline); }
+.budget > .budget__bar { flex-wrap: nowrap; justify-content: flex-start; gap: 0; height: 8px; margin: var(--ds-space-3) 0; overflow: hidden; border-radius: var(--ds-radius-capsule); background: var(--ds-color-fill); }
+.budget__bar i { background: var(--ds-color-action); }
+.budget__bar i + i { opacity: .35; }
+.budget--over .budget__bar i { background: var(--ds-color-danger); }
+.budget--over .budget__result { color: var(--ds-color-danger); }
+.budget--empty { color: var(--ds-color-action-text); }
+/* Quantity: field between two buttons. */
+.stepper { display: flex; align-items: center; }
+.ds-row .stepper input { flex: none; width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.stepper .ds-icon-button { border: 0; background: var(--ds-color-fill); }
+.old-price { color: var(--ds-color-text) !important; font-weight: var(--ds-weight-medium); }
+.room-row s { overflow-wrap: anywhere; color: var(--ds-color-text-secondary); }

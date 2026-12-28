@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Template</title>
+<link rel="stylesheet" href="../dist/system.css">
+<style>
+  /* Your brand: redefine the system variables here. For example:
+  :root {
+    --ds-color-action: #6d28d9;
+    --ds-color-action-text: light-dark(#6d28d9, #c4b5fd);
+  } */
+</style>
+</head>
+<body>
+<header class="ds-bar" id="bar">
+  <span class="ds-bar__title" aria-hidden="true">Readings</span>
+  <button class="ds-icon-button ds-icon-button--primary" id="add" type="button" aria-label="Add reading"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></button>
+</header>
+<main class="ds-content">
+  <h1 class="ds-title" id="title">Readings</h1>
+  <div class="ds-filters" id="filters" role="group" aria-label="Filter by topic">
+    <button class="ds-filter" type="button" data-topic="" aria-pressed="true">All</button>
+    <button class="ds-filter" type="button" data-topic="History" aria-pressed="false">History</button>
+    <button class="ds-filter" type="button" data-topic="Science" aria-pressed="false">Science</button>
+  </div>
+  <h2 class="ds-group-header"><span>Your list</span></h2>
+  <ul class="ds-group" id="list"></ul>
+  <p class="ds-group-footer">Sample data. Replace it with your own.</p>
+</main>
+
+<nav class="ds-tabs" aria-label="Main">
+  <div class="ds-tabs__group ds-glass">
+    <button class="ds-tab" type="button" aria-current="page"><svg class="ds-icon ds-icon--filled" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 3h13A2.500 2.500 0 0 1 21 5.500v13a2.500 2.500 0 0 1-2.500 2.500h-13A2.500 2.500 0 0 1 3 18.500v-13A2.500 2.500 0 0 1 5.500 3zM8 7v2h8V7zm0 4v2h8v-2zm0 4v2h5v-2z" fill-rule="evenodd"/></svg>Readings</button>
+    <button class="ds-tab" type="button"><svg class="ds-icon ds-icon--filled" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4.500"/><path d="M3.500 20.500c.5-4.500 4-7 8.500-7s8 2.500 8.500 7z"/></svg>Profile</button>
+  </div>
+</nav>
+
+<dialog class="ds-sheet" id="sheet" aria-labelledby="sheet-title">
+  <form id="form">
+    <div class="ds-bar">
+      <button class="ds-icon-button ds-glass" id="close" type="button" aria-label="Close without saving"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="sheet-title">New reading</h2>
+      <button class="ds-button ds-button--primary" type="submit">Save</button>
+    </div>
+    <div class="ds-sheet__body">
+      <div class="ds-group">
+        <label class="ds-row"><span>Title</span><input name="title" required placeholder="Required" autocomplete="off"></label>
+        <label class="ds-row"><span>Topic</span><select name="topic"><option>History</option><option>Science</option></select></label>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const CATEGORY = { History: 4, Science: 2 };
+  const readings = [
+    { title: 'The voyages of Magellan', topic: 'History', pages: 320, done: false },
+    { title: 'A short history of the sky', topic: 'Science', pages: 210, done: true },
+    { title: 'The life of forests', topic: 'Science', pages: 184, done: false }
+  ];
+  let topic = '';
+
+  const create = (tag, className, ...parts) => {
+    const e = document.createElement(tag);
+    e.className = className;
+    e.append(...parts);
+    return e;
+  };
+
+  function render() {
+    $('list').replaceChildren(...readings.filter(l => !topic || l.topic === topic).map(l => {
+      const checkbox = create('input', 'ds-checkbox');
+      checkbox.type = 'checkbox';
+      checkbox.checked = l.done;
+      checkbox.setAttribute('aria-label', l.title + ', read');
+      checkbox.onchange = () => { l.done = checkbox.checked; };
+      const action = create('div', 'ds-item__action',
+        create('span', 'ds-item__text', create('span', 'ds-item__title', l.title), create('span', 'ds-item__detail', l.topic)),
+        create('span', 'ds-item__value', l.pages ? l.pages + ' pages' : ''));
+      return create('li', 'ds-item ds-category-' + CATEGORY[l.topic], checkbox, action);
+    }));
+  }
+
+  document.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
+    topic = b.dataset.topic;
+    document.querySelectorAll('[data-topic]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    render();
+  });
+  $('add').onclick = () => { $('form').reset(); $('sheet').showModal(); };
+  $('close').onclick = () => $('sheet').close();
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    const data = new FormData(e.target);
+    readings.unshift({ title: data.get('title'), topic: data.get('topic'), done: false });
+    $('sheet').close();
+    render();
+  };
+
+  // The small title appears once the large one scrolls away.
+  new IntersectionObserver(([t]) => $('bar').classList.toggle('ds-bar--compact', !t.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
+  render();
+</script>
+</body>
+</html>

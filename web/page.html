@@ -1,0 +1,156 @@
+<header class="ds-bar" id="bar">
+  <button class="ds-icon-button ds-bar__start ds-glass" id="open-settings" type="button" data-label="settings"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.7"/><circle cx="12" cy="12" r="2.600"/><path d="M12 2.700v2.600M12 18.700v2.600M2.700 12h2.600M18.700 12h2.600M5.400 5.400l1.800 1.800M16.800 16.800l1.800 1.800M18.600 5.400l-1.800 1.800M7.200 16.800l-1.800 1.800"/></svg></button>
+  <span class="ds-bar__title" id="small-title" aria-hidden="true"></span>
+  <button class="ds-icon-button ds-icon-button--primary" id="add" type="button" data-label="addProduct" disabled><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.500v15M4.500 12h15"/></svg></button>
+</header>
+<main class="ds-content">
+  <h1 class="ds-title" id="title"></h1>
+  <form class="ds-search" id="search-form" role="search" hidden><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.5"/><path d="M15.500 15.500L21 21"/></svg><input id="search" type="text" autocomplete="off" enterkeyhint="search" data-placeholder="product" data-label="searchLabel"></form>
+  <div class="ds-summary" id="total-block">
+    <p id="total-title"></p>
+    <p class="ds-summary__figure" id="total"></p>
+    <p id="summary"></p>
+  </div>
+  <button class="ds-group budget" id="budget" type="button" hidden></button>
+  <div class="ds-filters" id="rooms" role="group" data-label="filterByRoom"></div>
+  <div class="ds-error" id="error" role="alert" hidden></div>
+  <div id="list"></div>
+</main>
+<div class="ds-toast ds-glass" id="toast" role="status" hidden><span id="toast-text"></span><button id="record" type="button" data-text="recordPayment"></button><button id="undo" type="button" data-text="undo"></button></div>
+<nav class="ds-tabs" data-label="mainNavigation">
+  <div class="ds-tabs__group ds-glass">
+    <button class="ds-tab" type="button" data-view="pending"><svg class="ds-icon ds-icon--filled" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 8V7a5 5 0 0 1 10 0v1h1.500a1.500 1.500 0 0 1 1.500 1.400l.7 9A2.400 2.400 0 0 1 18.300 21H5.700a2.400 2.400 0 0 1-2.400-2.600l.7-9A1.500 1.500 0 0 1 5.500 8zm2 0h6V7a3 3 0 0 0-6 0z"/></svg><span data-text="toBuy"></span></button>
+    <button class="ds-tab" type="button" data-view="bought"><svg class="ds-icon ds-icon--filled" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zm5 7.200-5.800 6.800a1 1 0 0 1-1.500 0l-2.800-3a1 1 0 0 1 1.500-1.400l2 2.200 5.100-5.900a1 1 0 0 1 1.500 1.300z"/></svg><span data-text="bought"></span></button>
+  </div>
+  <button class="ds-tab ds-tab--single ds-glass" type="button" data-view="search" data-label="search"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.5"/><path d="M15.500 15.500L21 21"/></svg></button>
+</nav>
+
+<dialog class="ds-sheet" id="detail" aria-labelledby="detail-name">
+  <div class="ds-bar">
+    <button class="ds-icon-button ds-glass" id="close-detail" type="button" data-label="close"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <button class="ds-button" id="edit" type="button" data-text="edit"></button>
+  </div>
+  <div class="ds-error" id="detail-error" role="alert" style="margin:0 16px 16px" hidden></div>
+  <div class="ds-sheet__body" id="detail-body"></div>
+  <div class="ds-sheet__footer"><button class="ds-button ds-button--primary ds-button--large" id="buy" type="button"></button></div>
+</dialog>
+
+<dialog class="ds-sheet" id="editor" aria-labelledby="editor-title">
+  <form id="form" novalidate>
+    <div class="ds-bar">
+      <button class="ds-icon-button ds-glass" id="cancel" type="button" data-label="closeWithoutSaving"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="editor-title"></h2>
+      <button class="ds-button ds-button--primary" id="save" type="submit" data-text="save"></button>
+    </div>
+    <div class="ds-sheet__body" id="editor-body">
+      <div class="ds-error" id="form-error" role="alert" style="margin:0 0 16px" hidden></div>
+      <div class="ds-group"><label class="ds-row"><span data-text="product"></span><input id="name" autocomplete="off" data-placeholder="name"></label></div>
+      <div class="ds-filters ideas" id="ideas" role="group" data-label="ideas" hidden></div>
+      <div class="ds-group" id="product-fields">
+        <label class="ds-row"><span data-text="room"></span><select id="room"></select></label>
+        <div class="ds-row"><label for="quantity" data-text="quantity"></label>
+          <div class="stepper">
+            <button class="ds-icon-button" id="less" type="button" data-label="less"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+            <input id="quantity" autocomplete="off" inputmode="numeric" maxlength="3">
+            <button class="ds-icon-button" id="more" type="button" data-label="more"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+          </div>
+        </div>
+        <div class="ds-row" role="radiogroup" aria-labelledby="priority-label"><span id="priority-label" data-text="priority"></span>
+          <div class="ds-segmented" id="priorities"></div>
+        </div>
+      </div>
+      <h3 class="ds-group-header" data-text="pricesByStore"></h3>
+      <div class="prices">
+        <div id="options"></div>
+        <div class="ds-group" style="margin-top:16px"><button class="ds-row" id="add-store" type="button" data-text="addStore"></button></div>
+      </div>
+      <div class="ds-group" style="margin-top:32px"><label class="ds-row ds-row--tall"><span data-text="note"></span><textarea id="notes" rows="2" data-placeholder="notePlaceholder"></textarea></label></div>
+      <div class="ds-group" id="delete-area"><button class="ds-row ds-row--danger" id="delete" type="button" data-text="deleteProduct"></button></div>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ds-sheet" id="settings" aria-labelledby="settings-title">
+  <div class="ds-bar">
+    <button class="ds-icon-button ds-glass" id="close-settings" type="button" data-label="close"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="settings-title" data-text="settings"></h2>
+  </div>
+  <div class="ds-sheet__body">
+    <div class="ds-error" id="settings-error" role="alert" style="margin:0 0 16px" hidden></div>
+    <div class="ds-group"><button class="ds-row" id="settings-rooms" type="button" data-text="editRooms" disabled></button><button class="ds-row" id="settings-budget" type="button" data-text="budget" disabled></button></div>
+    <h3 class="ds-group-header" id="language-label" data-text="language"></h3>
+    <div class="ds-group" role="radiogroup" aria-labelledby="language-label">
+      <label class="ds-row ds-row--choice"><span data-text="automatic"></span><input type="radio" name="language" value="automatic"></label>
+      <label class="ds-row ds-row--choice"><span lang="es">Español</span><input type="radio" name="language" value="es"></label>
+      <label class="ds-row ds-row--choice"><span lang="en">English</span><input type="radio" name="language" value="en"></label>
+    </div>
+    <h3 class="ds-group-header" id="appearance-label" data-text="appearance"></h3>
+    <div class="ds-group" role="radiogroup" aria-labelledby="appearance-label">
+      <label class="ds-row ds-row--choice"><span data-text="automatic"></span><input type="radio" name="theme" value="automatic"></label>
+      <label class="ds-row ds-row--choice"><span data-text="light"></span><input type="radio" name="theme" value="light"></label>
+      <label class="ds-row ds-row--choice"><span data-text="dark"></span><input type="radio" name="theme" value="dark"></label>
+    </div>
+    <p class="ds-group-footer" data-text="automaticHint"></p>
+  </div>
+</dialog>
+
+<dialog class="ds-sheet" id="rooms-editor" aria-labelledby="rooms-title">
+  <form id="rooms-form" novalidate>
+    <div class="ds-bar">
+      <button class="ds-icon-button ds-glass" id="cancel-rooms" type="button" data-label="closeWithoutSaving"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="rooms-title" data-text="rooms"></h2>
+      <button class="ds-button ds-button--primary" id="save-rooms" type="submit" data-text="save"></button>
+    </div>
+    <div class="ds-sheet__body" id="rooms-body">
+      <div class="ds-error" id="rooms-error" role="alert" style="margin:0 0 16px" hidden></div>
+      <ul class="ds-group" id="room-list"></ul>
+      <div class="ds-group" style="margin-top:16px"><button class="ds-row" id="add-room" type="button" data-text="addRoom"></button></div>
+      <p class="ds-group-footer" data-text="roomsHint"></p>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ds-sheet" id="purchase" aria-labelledby="purchase-title">
+  <form id="purchase-form" novalidate>
+    <div class="ds-bar">
+      <button class="ds-icon-button ds-glass" id="cancel-purchase" type="button" data-label="closeWithoutSaving"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="purchase-title" data-text="purchase"></h2>
+      <button class="ds-button ds-button--primary" id="save-purchase" type="submit" data-text="save"></button>
+    </div>
+    <div class="ds-sheet__body">
+      <div class="ds-error" id="purchase-error" role="alert" style="margin:0 0 16px" hidden></div>
+      <div class="ds-group">
+        <label class="ds-row"><span data-text="totalPaid"></span><input id="paid" autocomplete="off" inputmode="numeric"></label>
+        <label class="ds-row"><span data-text="purchaseDate"></span><input id="bought-on" type="date"></label>
+      </div>
+      <p class="ds-group-footer" data-text="paidHint"></p>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ds-sheet" id="budget-editor" aria-labelledby="budget-editor-title">
+  <form id="budget-form" novalidate>
+    <div class="ds-bar">
+      <button class="ds-icon-button ds-glass" id="cancel-budget" type="button" data-label="closeWithoutSaving"><svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <h2 id="budget-editor-title" data-text="budget"></h2>
+      <button class="ds-button ds-button--primary" id="save-budget" type="submit" data-text="save"></button>
+    </div>
+    <div class="ds-sheet__body">
+      <div class="ds-error" id="budget-error" role="alert" style="margin:0 0 16px" hidden></div>
+      <div class="ds-group"><label class="ds-row"><span data-text="total"></span><input id="budget-total" autocomplete="off" inputmode="numeric" placeholder="$0"></label></div>
+      <p class="ds-group-footer" data-text="budgetHint"></p>
+      <h3 class="ds-group-header" data-text="budgetByRoom"></h3>
+      <div class="ds-group" id="budget-rooms"></div>
+      <p class="ds-group-footer" id="budget-assigned" role="status"></p>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="ds-alert" id="delete-alert" role="alertdialog" aria-labelledby="alert-title" aria-describedby="alert-text">
+  <h2 id="alert-title" data-text="deleteQuestion"></h2>
+  <p id="alert-text" data-text="deleteWarning"></p>
+  <div>
+    <button class="ds-button" id="keep" type="button" data-text="cancel"></button>
+    <button class="ds-button ds-button--danger" id="confirm-delete" type="button" data-text="delete"></button>
+  </div>
+</dialog>

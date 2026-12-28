@@ -1,0 +1,8 @@
+# Private: Google login and the ids of the project and its spreadsheet
+.clasprc.json
+.clasp.json
+.clasp-previous.json
+.env*
+node_modules/
+.DS_Store
+.claude/

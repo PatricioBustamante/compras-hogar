@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_blank">
+<meta charset="utf-8">
+<style>:root { color-scheme: light dark; } #app { padding: 40px 24px; font: 17px/1.4 system-ui, sans-serif; }</style>
+<script>const preferences = <?!= JSON.stringify(readPreferences_()) ?>;</script>
+</head>
+<body>
+<div id="app"></div>
+<!-- The whole interface. It comes from the docs/ folder of the repository, published by GitHub Pages. -->
+<script src="<?= siteUrl ?>app.js" onerror="document.getElementById('app').textContent = /^es/i.test(navigator.language) ? 'No se pudo cargar la app. Revisa tu conexión y recarga la página.' : 'The app could not be loaded. Check your connection and reload the page.'"></script>
+</body>
+</html>
