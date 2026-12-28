@@ -61,7 +61,7 @@ function signUp(input) {
   return respond_(function () {
     const name = cleanName_(input.username);
     const password = String(input.password || '');
-    if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(name)) fail_('usernameInvalid');
+    if (!/^[a-z0-9][a-z0-9._%+@-]{2,59}$/.test(name)) fail_('usernameInvalid');
     validatePassword_(password, name);
     findInvitation_(input.invitation);
     const key = hashPassword_(password, newSecret_(), HASH_ROUNDS);
@@ -135,7 +135,7 @@ function hasData_(name) {
 
 function validatePassword_(password, name) {
   if (password.length < MIN_PASSWORD || password.length > MAX_PASSWORD) fail_('passwordLength', MIN_PASSWORD);
-  if (password.toLowerCase().indexOf(name) !== -1 || /^(.)\1*$/.test(password)) fail_('passwordWeak');
+  if (password.toLowerCase().indexOf(name.split('@')[0]) !== -1 || /^(.)\1*$/.test(password)) fail_('passwordWeak');
 }
 
 /** Returns the account if the password is right. The attempt counts before checking, so parallel ones do not escape the limit. */

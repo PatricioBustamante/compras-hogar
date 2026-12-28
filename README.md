@@ -3,14 +3,13 @@
 A phone app that lists what is left to buy for each room, compares prices between stores and sorts by priority. The code is in English. The app is in Spanish and English, with light and dark themes.
 
 - [Open the app](https://patriciobustamante.github.io/compras-hogar/) (each person has a private list and needs an invitation)
-- [Demo with sample data](https://patriciobustamante.github.io/compras-hogar/demo.html)
 
 ## How it works
 
 | Piece | What it does |
 |---|---|
 | GitHub | Keeps the main version of the code. The folder on the computer is a clone. |
-| GitHub Pages | Publishes `docs/`: the interface, a home page and the demo. It never has personal data. |
+| GitHub Pages | Publishes `docs/`: the interface and a page that goes straight to the app. It never has personal data. |
 | Google Apps Script | Opens the app, checks who is using it, and reads and writes the spreadsheet. |
 | Google Sheets | The database, with a history of every change. |
 
@@ -36,7 +35,8 @@ Anyone can call the server functions whose name does not end in `_`. There are o
 | `web/` | Source of the interface: page, styles, text, icons and code. |
 | `apps-script/` | Code that runs on Google. These are the only files uploaded there. |
 | `design-system/` | Independent, reusable project with its own `README.md`. It knows nothing about this app. |
-| `tools/` | `build.js` generates `docs/`. `demo-server.js` simulates the spreadsheet for the demo. `test.js` tests the server with it. |
+| `tools/` | `build.js` generates `docs/`. `preview-server.js` simulates the spreadsheet. `test.js` tests the server with it. |
+| `preview/` | Generated and not published. `preview.html` opens the app on the computer with sample data, to look at a change before publishing it. |
 | `docs/` | Generated, except `preview.png`. GitHub Pages publishes it. Do not edit it by hand. |
 
 ## Publish a change
@@ -46,7 +46,7 @@ Anyone can call the server functions whose name does not end in `_`. There are o
 1. `node tools/build.js && node tools/test.js`
 2. Commit and `git push`. GitHub Pages publishes it in a minute or two, and phones may keep the previous version for about 10 minutes.
 
-**Server** (`apps-script/`): build and push as above, because the demo includes this code, and also upload it with [clasp](https://github.com/google/clasp):
+**Server** (`apps-script/`): build, test and push as above, and also upload it with [clasp](https://github.com/google/clasp):
 
 1. The first time: `clasp login`, and copy `.clasp.example.json` to `.clasp.json` with the id of the Apps Script project.
 2. `clasp push`. It replaces everything in the online project, so do not edit the code there.

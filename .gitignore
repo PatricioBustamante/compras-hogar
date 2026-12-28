@@ -3,6 +3,7 @@
 .clasp.json
 .clasp-previous.json
 .env*
+preview/
 node_modules/
 .DS_Store
 .claude/

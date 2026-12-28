@@ -31,10 +31,14 @@ ${['text', 'icons', 'app'].map(name => read('web/' + name + '.js')).join('\n')}
 `);
 
 const server = ['Code', 'Accounts', 'Password'].map(name => read('apps-script/' + name + '.gs')).join('\n');
-write('demo-server.js', fill(read('tools/demo-server.js'), '/* CODE */', server.replace(/(APP_URL = )'[^']+'/, "$1SITE_URL + 'demo.html'")));
-write('demo.html', read('web/demo.html'));
 const home = fill(read('web/home.html'), '/* SYSTEM */', system);
 write('index.html', fill(home, '/* APP_URL */', server.match(/APP_URL = '([^']+)'/)[1]));
 write('.nojekyll', '');
 
-console.log('Done: docs/');
+// The same interface with a simulated spreadsheet, only for this computer and for tools/test.js.
+fs.mkdirSync(path.join(root, 'preview'), { recursive: true });
+write('../preview/app.js', read('docs/app.js'));
+write('../preview/preview.html', read('tools/preview.html'));
+write('../preview/preview-server.js', fill(read('tools/preview-server.js'), '/* CODE */', server));
+
+console.log('Done: docs/ and preview/');

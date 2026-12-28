@@ -35,3 +35,8 @@
 .access .ds-error { margin: 0 0 var(--ds-space-4); }
 .access .ds-button--large { margin-top: var(--ds-space-3); }
 .access .ds-button--primary { margin-top: var(--ds-space-6); }
+/* An email needs the whole width, so here each field goes below its label. */
+.access label.ds-row { padding-top: var(--ds-space-3); row-gap: 0; }
+.access label.ds-row > span { flex: 1 0 100%; color: var(--ds-color-text-secondary); font-size: var(--ds-text-subheadline); }
+.access .ds-row input { flex-basis: 100%; text-align: left; }
+#account-name { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; }

@@ -1,4 +1,4 @@
-// Tests the server code with the simulated spreadsheet of the demo. It never touches the real one.
+// Tests the server code with the simulated spreadsheet of the preview. It never touches the real one.
 // Usage, from the project folder: node tools/build.js && node tools/test.js
 const assert = require('assert');
 const crypto = require('crypto');
@@ -11,8 +11,8 @@ const files = ['Code', 'Accounts', 'Password'].map(name => read('apps-script/' +
 const stored = {};
 const localStorage = { getItem: k => stored[k] ?? null, setItem: (k, v) => { stored[k] = v; } };
 const window = {};
-vm.runInNewContext(read('docs/demo-server.js'), { window, localStorage, crypto, setTimeout: action => setImmediate(action), console: { error() {} } });
-const { demoSheets: sheets, demoProperties: properties } = window;
+vm.runInNewContext(read('preview/preview-server.js'), { window, localStorage, crypto, setTimeout: action => setImmediate(action), console: { error() {} } });
+const { previewSheets: sheets, previewProperties: properties } = window;
 
 const call = (name, ...args) => new Promise((resolve, reject) =>
   window.google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
@@ -33,7 +33,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
     for (const rounds of [1, 2, 500]) assert.equal(hashing.pbkdf2_(text, 'salt', rounds), crypto.pbkdf2Sync(text, 'salt', rounds, 32, 'sha256').toString('hex'));
   }
 
-  // Start as a new spreadsheet, without the account of the demo.
+  // Start as a new spreadsheet, without the account of the preview.
   sheets.Usuarios.rows.splice(1);
   Object.keys(properties).forEach(key => delete properties[key]);
   const before = JSON.stringify([sheets.Productos.rows, sheets.Salones.rows]);
@@ -47,6 +47,8 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   await fails('usernameInvalid', 'signUp', { username: '=pat', password, invitation: first });
   await fails('passwordLength', 'signUp', { username: 'pat', password: 'corta', invitation: first });
   await fails('passwordWeak', 'signUp', { username: 'pat', password: 'pat12345678', invitation: first });
+  await fails('passwordWeak', 'signUp', { username: 'pat@example.com', password: 'pat12345678', invitation: first });
+  await fails('usernameInvalid', 'signUp', { username: 'pat perez@example.com', password, invitation: first });
   let owner = (await ok('signUp', { username: ' Pat ', password, invitation: first.toLowerCase() })).token;
   const ownerStart = await ok('api', owner, 'start', []);
   assert.equal(ownerStart.owner, true);
@@ -150,6 +152,12 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   const again = await ok('api', owner, 'createInvitation', []);
   const back = (await ok('signUp', { username: 'ana', password: 'tercera frase larga', invitation: again.code })).token;
   assert.equal((await ok('api', back, 'start', [])).data.products.length, 1);
+
+  // An email works as a username.
+  const mail = await ok('api', owner, 'createInvitation', []);
+  await ok('signUp', { username: 'Eva.Paz+casa@example.com', password, invitation: mail.code });
+  const eva = (await ok('signIn', { username: 'eva.paz+casa@example.com', password })).token;
+  assert.equal((await ok('api', eva, 'start', [])).data.products.length, 0);
 
   // An expired invitation does not work, and nobody inherits the list of a deleted account.
   const late = await ok('api', owner, 'createInvitation', []);

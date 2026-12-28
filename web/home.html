@@ -5,20 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Compras del departamento</title>
-<script>document.documentElement.lang = /^es/i.test(navigator.language) ? 'es' : 'en';</script>
 <style>
 /* SYSTEM */
-html[lang=es] [data-lang=en], html[lang=en] [data-lang=es] { display: none; }
-main p { margin-bottom: 24px; padding: 0 4px; }
-main a { display: flex; align-items: center; justify-content: center; margin-top: 12px; text-decoration: none; }
+main p { padding: 120px 0 24px; text-align: center; color: var(--ds-color-text-secondary); }
+main a { text-decoration: none; }
 </style>
 </head>
 <body>
+<!-- Goes straight to the app, which opens with the sign-in screen. The button is only for when the browser does not go by itself. -->
 <main class="ds-content">
-  <h1 class="ds-title"><span data-lang="es">Compras del departamento</span><span data-lang="en">Home shopping list</span></h1>
-  <p><span data-lang="es">Cada persona tiene su propia lista privada. Para crear una cuenta necesitas una invitación.</span><span data-lang="en">Everyone has their own private list. You need an invitation to create an account.</span></p>
-  <a class="ds-button ds-button--primary ds-button--large" href="/* APP_URL */"><span data-lang="es">Abrir mi lista</span><span data-lang="en">Open my list</span></a>
-  <a class="ds-button ds-button--large" href="demo.html"><span data-lang="es">Ver la demo</span><span data-lang="en">See the demo</span></a>
+  <p id="text">Abriendo tu lista…</p>
+  <a class="ds-button ds-button--large" id="app" href="/* APP_URL */">Abrir</a>
 </main>
+<script>
+  if (!/^es/i.test(navigator.language)) {
+    document.documentElement.lang = 'en';
+    document.getElementById('text').textContent = 'Opening your list…';
+    document.getElementById('app').textContent = 'Open';
+  }
+  location.replace(document.getElementById('app').href);
+</script>
 </body>
 </html>

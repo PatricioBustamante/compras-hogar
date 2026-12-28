@@ -1,4 +1,4 @@
-// DEMO: simulates the Google spreadsheet in memory. Products, rooms and budget reset on reload; preferences stay in the browser.
+// PREVIEW: simulates the Google spreadsheet in memory. Products, rooms and budget reset on reload; preferences stay in the browser.
 // tools/build.js puts the real server code (apps-script/Code.gs) inside.
 (function () {
   class Sheet {
@@ -66,7 +66,7 @@
   const PropertiesService = { getScriptProperties: () => ({
     getProperty: key => properties[key] ?? null,
     getProperties: () => ({ ...properties }),
-    setProperty: (key, value) => { properties[key] = value; if (key === 'preferences:demo') localStorage.setItem('demo-preferences', value); },
+    setProperty: (key, value) => { properties[key] = value; if (key === 'preferences:demo') localStorage.setItem('preview-preferences', value); },
     deleteProperty: key => { delete properties[key]; }
   }) };
   const Utilities = {
@@ -89,11 +89,11 @@
   window.google = { script: { run: runner() } };
   window.invitation = '';
 
-  // The demo opens with the session of an account called "demo", which owns the sample list.
+  // The preview opens with the session of an account called "demo", which owns the sample list.
   setUp_();
   appendRow_(sheet_(SHEETS.accounts), ['demo', OWNER, ACCOUNT_ACTIVE, 'demo', new Date(), new Date()]);
   localStorage.setItem('shopping-session', createSession_(findAccount_('demo')));
-  if (localStorage.getItem('demo-preferences')) properties['preferences:demo'] = localStorage.getItem('demo-preferences');
-  window.demoSheets = sheets; // To look at the simulated spreadsheet from the browser console, and for tools/test.js.
-  window.demoProperties = properties;
+  if (localStorage.getItem('preview-preferences')) properties['preferences:demo'] = localStorage.getItem('preview-preferences');
+  window.previewSheets = sheets; // To look at the simulated spreadsheet from the browser console, and for tools/test.js.
+  window.previewProperties = properties;
 })();
