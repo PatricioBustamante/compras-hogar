@@ -41,18 +41,18 @@
       ['p9', 'Hervidor', 'Cocina', 'Media', 'Comprado', '', today, 1, '', today],
       ['p5', 'Microondas', 'Cocina', 'Alta', 'Pendiente', '', today, 1, '', ''],
       ['p6', 'Silla ergonómica', 'Oficina', 'Media', 'Pendiente', 'Falta buscar precio', today, 1, '', '']]),
-    Opciones: new Sheet([['ID', 'ID producto', 'Tienda', 'Valor', 'Enlace', 'Actualizado', 'Despacho (CLP)'],
-      ['o1', 'p1', 'Tienda A', 349990, 'https://example.com/sofa', twoMonthsAgo, ''],
-      ['o2', 'p1', 'Tienda B', 299990, 'https://example.com/sofa-b', today, 9990],
-      ['o3', 'p2', 'Tienda A', 39990, 'https://example.com/lampara', today, ''],
-      ['o4', 'p3', 'Tienda C', 24990, 'https://example.com/cortinas', today, ''],
-      ['o5', 'p3', 'Tienda B', 29990, '', today, ''],
-      ['o6', 'p4', 'Tienda C', 15990, '', today, ''],
-      ['o7', 'p5', 'Tienda A', 79990, 'https://example.com/microondas', today, 9990],
-      ['o9', 'p7', 'Tienda B', 59990, '', today, ''],
-      ['o10', 'p8', 'Tienda C', 19990, '', today, ''],
-      ['o11', 'p9', 'Tienda A', 17990, '', today, ''],
-      ['o8', 'p5', 'Tienda B', 84990, '', today, '']])
+    Precios: new Sheet([['ID', 'ID producto', 'Producto', 'Tienda', 'Precio por unidad (CLP)', 'Despacho (CLP)', 'Enlace', 'Actualizado', 'Cuenta'],
+      ['o1', 'p1', 'Sofá de 3 cuerpos', 'Tienda A', 349990, '', 'https://example.com/sofa', twoMonthsAgo, ''],
+      ['o2', 'p1', 'Sofá de 3 cuerpos', 'Tienda B', 299990, 9990, 'https://example.com/sofa-b', today, ''],
+      ['o3', 'p2', 'Lámpara de pie', 'Tienda A', 39990, '', 'https://example.com/lampara', today, ''],
+      ['o4', 'p3', 'Cortinas blackout', 'Tienda C', 24990, '', 'https://example.com/cortinas', today, ''],
+      ['o5', 'p3', 'Cortinas blackout', 'Tienda B', 29990, '', '', today, ''],
+      ['o6', 'p4', 'Juego de toallas', 'Tienda C', 15990, '', '', today, ''],
+      ['o7', 'p5', 'Microondas', 'Tienda A', 79990, 9990, 'https://example.com/microondas', today, ''],
+      ['o9', 'p7', 'Alfombra', 'Tienda B', 59990, '', '', today, ''],
+      ['o10', 'p8', 'Almohadas', 'Tienda C', 19990, '', '', today, ''],
+      ['o11', 'p9', 'Hervidor', 'Tienda A', 17990, '', '', today, ''],
+      ['o8', 'p5', 'Microondas', 'Tienda B', 84990, '', '', today, '']])
   };
   const rule = new Proxy({}, { get: () => () => rule });
   const book = {
@@ -91,7 +91,7 @@
 
   // The preview opens with the session of an account called "demo", which owns the sample list.
   setUp_();
-  appendRow_(sheet_(SHEETS.accounts), ['demo', OWNER, ACCOUNT_ACTIVE, 'demo', new Date(), new Date()]);
+  appendRow_(sheet_(SHEETS.accounts), ['demo', 'demo', OWNER, ACCOUNT_ACTIVE, new Date(), new Date()]);
   localStorage.setItem('shopping-session', createSession_(findAccount_('demo')));
   if (localStorage.getItem('preview-preferences')) properties['preferences:demo'] = localStorage.getItem('preview-preferences');
   window.previewSheets = sheets; // To look at the simulated spreadsheet from the browser console, and for tools/test.js.

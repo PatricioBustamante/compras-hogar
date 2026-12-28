@@ -73,7 +73,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   for (const action of ['constructor', 'readAll_', '__proto__', 'signUp']) await fails('unexpected', 'api', ana, action, []);
 
   // One person cannot read or change the list of another, even knowing the ids.
-  const ownerData = () => JSON.stringify(sheets.Productos.rows.filter(r => r[10] !== 'ana')) + JSON.stringify(sheets.Opciones.rows.filter(r => /^p\d$/.test(r[1])))
+  const ownerData = () => JSON.stringify(sheets.Productos.rows.filter(r => r[10] !== 'ana')) + JSON.stringify(sheets.Precios.rows.filter(r => /^p\d$/.test(r[1])))
     + JSON.stringify(sheets.Salones.rows.filter(r => r[0] && r[3] !== 'ana')) + JSON.stringify(sheets.Presupuesto.rows.filter(r => r[2] !== 'ana'));
   const untouched = ownerData();
   const product = { name: 'Mesa', room: 'Kitchen', priority: 'high', options: [{ store: 'T', price: 10, link: '', shipping: null }] };
@@ -88,6 +88,13 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   // Her own changes work and stay in her list.
   let data = await ok('api', ana, 'saveProduct', [product]);
   assert.equal(data.products.length, 1);
+  const { id, options } = data.products[0];
+  const priceRow = () => sheets.Precios.rows.at(-1);
+  assert.deepEqual([priceRow()[1], ...priceRow().slice(2, 7), priceRow()[8]], [id, 'Mesa', 'T', 10, '', '', 'ana']);
+  data = await ok('api', ana, 'saveProduct', [{ ...product, id, name: 'Mesa grande', options: [{ ...options[0], shipping: 3, link: 'https://example.com' }] }]);
+  assert.deepEqual(priceRow().slice(2, 7), ['Mesa grande', 'T', 10, 3, 'https://example.com']);
+  assert.deepEqual([data.products[0].options[0].shipping, data.products[0].options[0].link], [3, 'https://example.com']);
+  await ok('api', ana, 'confirmPrices', [id]);
   data = await ok('api', ana, 'saveRooms', [{
     rooms: [{ original: 'Kitchen', name: 'Cocina' }, { original: 'Office', name: 'Office' }, ...['A', 'B', 'C', 'D'].map(name => ({ original: '', name }))],
     removed: ['Living room', 'Bedroom', 'Bathroom'].map(name => ({ name, moveTo: '' }))
@@ -135,10 +142,10 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
 
   // Sessions end by signing out, by date and by blocking the account.
   const row = sheets.Usuarios.rows.find(r => r[0] === 'ana');
-  row[2] = 'Bloqueada';
+  row[3] = 'Bloqueada';
   await fails('sessionExpired', 'api', renewed, 'start', []);
   await fails('accountBlocked', 'signIn', { username: 'ana', password: 'otra frase larga' });
-  row[2] = 'Activa';
+  row[3] = 'Activa';
   await ok('api', renewed, 'signOut', []);
   await fails('sessionExpired', 'api', renewed, 'start', []);
   const old = (await ok('signIn', { username: 'ana', password: 'otra frase larga' })).token;
@@ -147,7 +154,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   await fails('sessionExpired', 'api', old, 'start', []);
 
   // Forgotten password: the owner clears the cell and sends a new invitation. The list is still there.
-  row[3] = '';
+  row[1] = '';
   await fails('signInInvalid', 'signIn', { username: 'ana', password: '' });
   const again = await ok('api', owner, 'createInvitation', []);
   const back = (await ok('signUp', { username: 'ana', password: 'tercera frase larga', invitation: again.code })).token;
@@ -176,7 +183,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   const history = JSON.stringify(sheets.Historial.rows);
   assert.ok(!/pbkdf2|Usuario|Invitaci/.test(history));
   assert.ok(sheets.Historial.rows.slice(1).every(r => ['pat', 'ana'].includes(r[8])));
-  assert.match(sheets.Usuarios.rows[1][3], /^pbkdf2-sha256\$600000\$[0-9a-f]{64}\$[0-9a-f]{64}$/);
+  assert.match(sheets.Usuarios.rows[1][1], /^pbkdf2-sha256\$600000\$[0-9a-f]{64}\$[0-9a-f]{64}$/);
 
   // Both languages have the same texts.
   const text = vm.runInNewContext(read('web/text.js') + ';TEXT');

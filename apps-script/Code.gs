@@ -12,7 +12,7 @@ const APP_URL = 'https://script.google.com/macros/s/AKfycbxKF74YqNFZpsbPnRSO79-N
 
 // The spreadsheet is in Spanish. These names must match its tabs and values;
 // the rest of the code uses only the English keys.
-const SHEETS = { products: 'Productos', options: 'Opciones', rooms: 'Salones', budget: 'Presupuesto', history: 'Historial', accounts: 'Usuarios', invitations: 'Invitaciones' };
+const SHEETS = { products: 'Productos', options: 'Precios', rooms: 'Salones', budget: 'Presupuesto', history: 'Historial', accounts: 'Usuarios', invitations: 'Invitaciones' };
 const PRIORITIES = { high: 'Alta', medium: 'Media', low: 'Baja' };
 const STATUSES = { pending: 'Pendiente', bought: 'Comprado' };
 
@@ -60,7 +60,7 @@ function saveProduct_(input) {
       appendRow_(sheet, [text_(product.id)].concat(productColumns_(product), [new Date(), product.quantity, '', '', text_(account_.name)]));
     }
 
-    saveOptions_(product.id, product.options);
+    saveOptions_(product.id, product.options, product.name);
   });
 }
 
@@ -98,7 +98,7 @@ function confirmPrices_(productId) {
     if (!findProduct_(productId)) fail_('productMissing');
     const sheet = sheet_(SHEETS.options);
     rows_(sheet).forEach(function (r, i) {
-      if (String(r[1]) === String(productId) && amount_(r[3])) sheet.getRange(i + 2, 6).setValue(new Date());
+      if (String(r[1]) === String(productId) && amount_(r[4])) sheet.getRange(i + 2, 8).setValue(new Date());
     });
   });
 }
@@ -274,11 +274,11 @@ function readAll_() {
     const key = String(r[1]);
     (optionsByProduct[key] = optionsByProduct[key] || []).push({
       id: String(r[0]),
-      store: String(r[2]),
-      price: amount_(r[3]) || null,
-      shipping: amount_(r[6]),
-      link: String(r[4]),
-      updated: day_(r[5])
+      store: String(r[3]),
+      price: amount_(r[4]) || null,
+      shipping: amount_(r[5]),
+      link: String(r[6]),
+      updated: day_(r[7])
     });
   });
 
@@ -328,7 +328,8 @@ function timeZone_() {
 
 // ---------- Write ----------
 
-function saveOptions_(productId, options) {
+/** The name of the product and the account are only there so the tab can be read; the app goes by the ids. */
+function saveOptions_(productId, options, name) {
   const sheet = sheet_(SHEETS.options);
   const incoming = {};
   options.forEach(function (o) { if (o.id) incoming[o.id] = o; });
@@ -344,13 +345,13 @@ function saveOptions_(productId, options) {
       continue;
     }
     option.saved = true;
-    const same = Number(current[3]) === Number(option.price) && Number(current[6]) === Number(option.shipping);
-    sheet.getRange(i + 2, 3, 1, 5).setValues([optionColumns_(option, same && current[5] !== '' ? current[5] : new Date())]);
+    const same = Number(current[4]) === Number(option.price) && Number(current[5]) === Number(option.shipping);
+    sheet.getRange(i + 2, 3, 1, 7).setValues([optionColumns_(name, option, same && current[7] !== '' ? current[7] : new Date())]);
   }
 
   options.forEach(function (o) {
     if (o.saved) return;
-    appendRow_(sheet, [text_(Utilities.getUuid()), text_(productId)].concat(optionColumns_(o, new Date())));
+    appendRow_(sheet, [text_(Utilities.getUuid()), text_(productId)].concat(optionColumns_(name, o, new Date())));
   });
 }
 
@@ -358,8 +359,8 @@ function productColumns_(p) {
   return [text_(p.name), text_(p.room), PRIORITIES[p.priority], STATUSES[p.status], text_(p.notes)];
 }
 
-function optionColumns_(o, updated) {
-  return [text_(o.store), cell_(o.price), text_(o.link), updated, cell_(o.shipping)];
+function optionColumns_(name, o, updated) {
+  return [text_(name), text_(o.store), cell_(o.price), cell_(o.shipping), text_(o.link), updated, text_(account_.name)];
 }
 
 /** What was paid and when, ready for the spreadsheet. */
@@ -463,7 +464,7 @@ function items_(data, renamed) {
     } });
     p.options.forEach(function (o) {
       items.set('option:' + o.id, { type: 'Precio', name: p.name + (o.store ? ' · ' + o.store : ''), fields: {
-        'Tienda': o.store, 'Valor (CLP)': o.price, 'Enlace': o.link, 'Actualizado': o.updated, 'Despacho (CLP)': o.shipping
+        'Tienda': o.store, 'Precio por unidad (CLP)': o.price, 'Despacho (CLP)': o.shipping, 'Enlace': o.link, 'Actualizado': o.updated
       } });
     });
   });

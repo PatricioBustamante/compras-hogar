@@ -74,11 +74,11 @@ function signUp(input) {
       if (existing) {
         // The owner clears the password of someone who forgot it, who then needs a new invitation.
         if (existing.key) fail_('usernameTaken');
-        sheet.getRange(existing.row, 4).setValue(text_(key));
+        sheet.getRange(existing.row, 2).setValue(text_(key));
       } else {
         if (hasData_(name)) fail_('usernameTaken');
         const role = accounts_().length ? GUEST : OWNER;
-        appendRow_(sheet, [text_(name), role, ACCOUNT_ACTIVE, text_(key), new Date(), new Date()]);
+        appendRow_(sheet, [text_(name), text_(key), role, ACCOUNT_ACTIVE, new Date(), new Date()]);
       }
       sheet_(SHEETS.invitations).getRange(invitation, 5, 1, 2).setValues([[text_(name), new Date()]]);
       SpreadsheetApp.flush();
@@ -114,7 +114,7 @@ function respond_(action) {
 
 function accounts_() {
   return rows_(sheet_(SHEETS.accounts)).map(function (r, i) {
-    return { name: cleanName_(r[0]), owner: r[1] === OWNER, status: String(r[2]), key: String(r[3]), row: i + 2 };
+    return { name: cleanName_(r[0]), key: String(r[1]), owner: r[2] === OWNER, status: String(r[3]), row: i + 2 };
   }).filter(function (account) { return account.name; });
 }
 
@@ -172,7 +172,7 @@ function changePassword_(current, password) {
   const key = hashPassword_(password, newSecret_(), HASH_ROUNDS);
   return withLock_(function () {
     const account = findAccount_(name);
-    sheet_(SHEETS.accounts).getRange(account.row, 4).setValue(text_(key));
+    sheet_(SHEETS.accounts).getRange(account.row, 2).setValue(text_(key));
     account.key = key;
     signOut_();
     return { token: createSession_(account) };
@@ -277,9 +277,9 @@ function setUp_() {
     }
     // Last, because this tab means that everything is ready.
     const accounts = book.insertSheet(SHEETS.accounts, book.getNumSheets());
-    accounts.getRange(1, 1, 1, 6).setValues([['Usuario', 'Rol', 'Estado', 'Contraseña protegida', 'Creada', 'Último ingreso']]);
+    accounts.getRange(1, 1, 1, 6).setValues([['Usuario', 'Contraseña protegida', 'Rol', 'Estado', 'Creada', 'Último ingreso']]);
     accounts.setFrozenRows(1);
-    accounts.getRange(2, 3, accounts.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation()
+    accounts.getRange(2, 4, accounts.getMaxRows() - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation()
       .requireValueInList([ACCOUNT_ACTIVE, 'Bloqueada'], true).setAllowInvalid(false).build());
   });
 }

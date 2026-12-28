@@ -74,14 +74,16 @@ The app needs these tabs, with these columns in this order:
 | Tab | Columns |
 |---|---|
 | `Productos` | ID, Producto, Salón, Prioridad, Estado, Notas, Creado, Cantidad, Total pagado (CLP), Comprado el, Cuenta |
-| `Opciones` | ID, ID producto, Tienda, Valor (CLP), Enlace, Actualizado, Despacho (CLP) |
+| `Precios` | ID, ID producto, Producto, Tienda, Precio por unidad (CLP), Despacho (CLP), Enlace, Actualizado, Cuenta |
 | `Salones` | Salón, Orden, Presupuesto (CLP), Cuenta |
 | `Presupuesto` | Concepto, Monto (CLP), Cuenta |
 | `Historial` | Fecha, Origen, Acción, Tipo, Elemento, Dato, Antes, Después, Cuenta |
-| `Usuarios` | Usuario, Rol, Estado, Contraseña protegida, Creada, Último ingreso |
+| `Usuarios` | Usuario, Contraseña protegida, Rol, Estado, Creada, Último ingreso |
 | `Invitaciones` | Código, Enlace, Creada, Vence, Usada por, Usada el |
 
-The app adds the last two tabs and the `Cuenta` columns by itself. A row without `Cuenta` belongs to the owner.
+The app adds the last two tabs and the `Cuenta` columns by itself. A row without `Cuenta` belongs to the owner. `Producto` and `Cuenta` in `Precios` are only there to make it readable: the app goes by the ids, in the collapsed columns.
+
+The `Guía` tab explains the spreadsheet to its owner. The app does not use it, nor the order, colors or widths of the tabs.
 
 The names and the values `Alta`, `Media`, `Baja`, `Pendiente` and `Comprado` stay in Spanish, whatever the app language. `Code.gs` maps them to English keys at the top of the file. Do not rename or reorder them in the spreadsheet without changing them there.
 
