@@ -1,15 +1,18 @@
 /**
  * Home shopping list.
+ * This file has the lists; Accounts.gs decides who is asking and Password.gs protects the passwords.
  * This code lives inside the spreadsheet that works as the database. The interface comes from GitHub Pages.
  * @OnlyCurrentDoc
  */
 
 // Where GitHub Pages publishes the interface (docs/ in the repository).
 const SITE_URL = 'https://patriciobustamante.github.io/compras-hogar/';
+// The address of the app. tools/build.js also puts it in the home page.
+const APP_URL = 'https://script.google.com/macros/s/AKfycbxKF74YqNFZpsbPnRSO79-NrdjraDuhxJJIwwVZYtV0_QDYg3M66EdGPh1MpRKuY_sR/exec';
 
 // The spreadsheet is in Spanish. These names must match its tabs and values;
 // the rest of the code uses only the English keys.
-const SHEETS = { products: 'Productos', options: 'Opciones', rooms: 'Salones', budget: 'Presupuesto', history: 'Historial' };
+const SHEETS = { products: 'Productos', options: 'Opciones', rooms: 'Salones', budget: 'Presupuesto', history: 'Historial', accounts: 'Usuarios', invitations: 'Invitaciones' };
 const PRIORITIES = { high: 'Alta', medium: 'Media', low: 'Baja' };
 const STATUSES = { pending: 'Pendiente', bought: 'Comprado' };
 
@@ -20,35 +23,41 @@ const LANGUAGES = ['automatic', 'es', 'en'];
 const THEMES = ['automatic', 'light', 'dark'];
 const TITLES = { es: 'Compras del departamento', en: 'Home shopping list' };
 
-function doGet() {
-  let language = readPreferences_().language;
-  if (language === 'automatic') language = /^es/i.test(Session.getActiveUserLocale()) ? 'es' : 'en';
+function doGet(e) {
+  setUp_();
+  const language = /^es/i.test(Session.getActiveUserLocale()) ? 'es' : 'en';
   const page = HtmlService.createTemplateFromFile('Index');
   page.siteUrl = SITE_URL;
+  page.invitation = cleanInvitation_(e && e.parameter && e.parameter.invitation);
   return page.evaluate()
     .setTitle(TITLES[language])
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 
+/** What the app needs to open: who is using it, their preferences and their list. */
+function start_() {
+  return { username: account_.name, owner: account_.owner, preferences: readPreferences_(), data: getData_() };
+}
+
 /** Returns the rooms, the budget and every product with its purchase options. */
-function getData() {
+function getData_() {
   return withLock_(readAll_);
 }
 
 /** Creates or updates a product and its purchase options. */
-function saveProduct(input) {
+function saveProduct_(input) {
   return change_(function () {
     const product = validateProduct_(input);
     const sheet = sheet_(SHEETS.products);
 
     if (product.id) {
-      const row = findRow_(sheet, product.id);
+      const row = findProduct_(product.id);
       if (!row) fail_('productMissing');
       sheet.getRange(row, 2, 1, 5).setValues([productColumns_(product)]);
       sheet.getRange(row, 8).setValue(product.quantity);
     } else {
       product.id = Utilities.getUuid();
-      appendRow_(sheet, [text_(product.id)].concat(productColumns_(product), [new Date(), product.quantity]));
+      appendRow_(sheet, [text_(product.id)].concat(productColumns_(product), [new Date(), product.quantity, '', '', text_(account_.name)]));
     }
 
     saveOptions_(product.id, product.options);
@@ -59,12 +68,12 @@ function saveProduct(input) {
  * Marks a product as bought or to buy. A bought product gets its purchase: { paid, date }, where paid may be null
  * and date defaults to today. A product that goes back to the list loses it.
  */
-function setStatus(id, status, purchase) {
+function setStatus_(id, status, purchase) {
   return change_(function () {
     if (!STATUSES[status]) fail_('statusInvalid');
     const columns = status === 'bought' ? purchaseColumns_(purchase || {}) : ['', ''];
     const sheet = sheet_(SHEETS.products);
-    const row = findRow_(sheet, id);
+    const row = findProduct_(id);
     if (!row) fail_('productMissing');
     sheet.getRange(row, 5).setValue(STATUSES[status]);
     sheet.getRange(row, 9, 1, 2).setValues([columns]);
@@ -72,11 +81,11 @@ function setStatus(id, status, purchase) {
 }
 
 /** Saves what was paid in total for a bought product, and when. */
-function savePurchase(id, purchase) {
+function savePurchase_(id, purchase) {
   return change_(function () {
     const columns = purchaseColumns_(purchase);
     const sheet = sheet_(SHEETS.products);
-    const row = findRow_(sheet, id);
+    const row = findProduct_(id);
     if (!row) fail_('productMissing');
     if (sheet.getRange(row, 5).getValues()[0][0] !== STATUSES.bought) fail_('productNotBought');
     sheet.getRange(row, 9, 1, 2).setValues([columns]);
@@ -84,8 +93,9 @@ function savePurchase(id, purchase) {
 }
 
 /** Records that the prices of a product were checked today and have not changed. */
-function confirmPrices(productId) {
+function confirmPrices_(productId) {
   return change_(function () {
+    if (!findProduct_(productId)) fail_('productMissing');
     const sheet = sheet_(SHEETS.options);
     rows_(sheet).forEach(function (r, i) {
       if (String(r[1]) === String(productId) && amount_(r[3])) sheet.getRange(i + 2, 6).setValue(new Date());
@@ -94,7 +104,7 @@ function confirmPrices(productId) {
 }
 
 /** Saves the budget: { total, rooms: [{ name, amount }] }. A null amount means "no budget". */
-function saveBudget(input) {
+function saveBudget_(input) {
   return change_(function () {
     const total = validateAmount_(input.total, 'budgetInvalid');
     const amounts = new Map((input.rooms || []).map(function (room) {
@@ -105,18 +115,21 @@ function saveBudget(input) {
 
     const sheet = sheet_(SHEETS.rooms);
     rows_(sheet).forEach(function (r, i) {
-      if (r[0] !== '') sheet.getRange(i + 2, 3).setValue(cell_(amounts.get(String(r[0]))));
+      if (r[0] !== '' && isMine_(r[3])) sheet.getRange(i + 2, 3).setValue(cell_(amounts.get(String(r[0]))));
     });
-    sheet_(SHEETS.budget).getRange(2, 1, 1, 2).setValues([['Total', cell_(total)]]);
+    const budget = sheet_(SHEETS.budget);
+    const row = findBudget_();
+    if (row) budget.getRange(row, 1, 1, 2).setValues([['Total', cell_(total)]]);
+    else appendRow_(budget, ['Total', cell_(total), text_(account_.name)]);
   });
 }
 
-function deleteProduct(id) {
+function deleteProduct_(id) {
   return change_(function () {
+    const row = findProduct_(id);
+    if (!row) return;
     saveOptions_(id, []);
-    const sheet = sheet_(SHEETS.products);
-    const row = findRow_(sheet, id);
-    if (row) deleteRow_(sheet, row);
+    deleteRow_(sheet_(SHEETS.products), row);
   });
 }
 
@@ -125,27 +138,28 @@ function deleteProduct(id) {
  * rooms: [{ original, name }], where original is the current name, or empty for a new room.
  * removed: [{ name, moveTo }], where moveTo is the new home of its products, if it has any.
  */
-function saveRooms(input) {
+function saveRooms_(input) {
   return change_(function () {
     const sheet = sheet_(SHEETS.rooms);
     const products = sheet_(SHEETS.products);
     const current = readRooms_();
-    const plan = planRooms_(input, current, rows_(products).map(function (r) { return String(r[2]); }));
+    const plan = planRooms_(input, current, rows_(products).filter(function (r) { return isMine_(r[10]); }).map(function (r) { return String(r[2]); }));
 
     // Rooms go first: the spreadsheet only accepts products in a listed room.
     const budgets = readBudgets_();
     const originals = new Map(input.rooms.map(function (room) { return [String(room.name).trim(), String(room.original || '')]; }));
-    const height = Math.max(sheet.getLastRow() - 1, plan.names.length);
-    if (height + 1 > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), height + 1 - sheet.getMaxRows());
-    const values = [];
-    for (let i = 0; i < height; i++) {
-      const name = plan.names[i];
-      values.push(i < plan.names.length ? [text_(name), i + 1, cell_(budgets.get(originals.get(name)))] : ['', '', '']);
-    }
-    sheet.getRange(2, 1, height, 3).setValues(values);
+    const cells = function (name, i) { return [text_(name), i + 1, cell_(budgets.get(originals.get(name))), text_(account_.name)]; };
+    // Reuses this person's rows and the empty ones. The rows of other people are never touched.
+    const free = [];
+    rows_(sheet).forEach(function (r, i) { if (r[0] === '' || isMine_(r[3])) free.push(i + 2); });
+    free.forEach(function (row, i) {
+      sheet.getRange(row, 1, 1, 4).setValues([i < plan.names.length ? cells(plan.names[i], i) : ['', '', '', '']]);
+    });
+    appendRows_(sheet, plan.names.map(cells).slice(free.length));
     SpreadsheetApp.flush();
 
     rows_(products).forEach(function (r, i) {
+      if (!isMine_(r[10])) return;
       const target = plan.moves.get(String(r[2]));
       if (target !== undefined && target !== String(r[2])) products.getRange(i + 2, 3).setValue(text_(target));
     });
@@ -189,12 +203,12 @@ function planRooms_(input, current, productRooms) {
 // ---------- Preferences ----------
 
 /** Language and theme. "automatic" means "same as the device". */
-function savePreferences(preferences) {
-  PropertiesService.getUserProperties().setProperties(cleanPreferences_(preferences));
+function savePreferences_(preferences) {
+  PropertiesService.getScriptProperties().setProperty('preferences:' + account_.name, JSON.stringify(cleanPreferences_(preferences)));
 }
 
 function readPreferences_() {
-  return cleanPreferences_(PropertiesService.getUserProperties().getProperties());
+  return cleanPreferences_(JSON.parse(PropertiesService.getScriptProperties().getProperty('preferences:' + account_.name) || '{}'));
 }
 
 function cleanPreferences_(p) {
@@ -206,9 +220,27 @@ function cleanPreferences_(p) {
 
 // ---------- Read ----------
 
+/** Whether a row belongs to the person who is asking. Rows without an account belong to the owner. */
+function isMine_(name) {
+  const clean = cleanName_(name);
+  return clean ? clean === account_.name : account_.owner;
+}
+
+/** Row of one of this person's products, or null. */
+function findProduct_(id) {
+  const i = rows_(sheet_(SHEETS.products)).findIndex(function (r) { return String(r[0]) === String(id) && isMine_(r[10]); });
+  return i === -1 ? null : i + 2;
+}
+
+/** Row with this person's total budget, or null. */
+function findBudget_() {
+  const i = rows_(sheet_(SHEETS.budget)).findIndex(function (r) { return r[0] !== '' && isMine_(r[2]); });
+  return i === -1 ? null : i + 2;
+}
+
 function readRooms_() {
   const names = rows_(sheet_(SHEETS.rooms))
-    .filter(function (r) { return r[0] !== ''; })
+    .filter(function (r) { return r[0] !== '' && isMine_(r[3]); })
     .sort(function (a, b) { return Number(a[1]) - Number(b[1]); })
     .map(function (r) { return String(r[0]); });
   return names.filter(function (name, i) { return names.indexOf(name) === i; });
@@ -219,14 +251,15 @@ function readBudgets_() {
   const budgets = new Map();
   rows_(sheet_(SHEETS.rooms)).forEach(function (r) {
     const name = String(r[0]);
-    if (name && amount_(r[2]) !== null && !budgets.has(name)) budgets.set(name, amount_(r[2]));
+    if (name && isMine_(r[3]) && amount_(r[2]) !== null && !budgets.has(name)) budgets.set(name, amount_(r[2]));
   });
   return budgets;
 }
 
 function readBudget_() {
+  const row = findBudget_();
   return {
-    total: amount_(sheet_(SHEETS.budget).getRange(2, 2).getValues()[0][0]),
+    total: row ? amount_(sheet_(SHEETS.budget).getRange(row, 2).getValues()[0][0]) : null,
     rooms: Array.from(readBudgets_(), function (entry) { return { name: entry[0], amount: entry[1] }; })
   };
 }
@@ -250,7 +283,7 @@ function readAll_() {
   });
 
   const products = rows_(sheet_(SHEETS.products))
-    .filter(function (r) { return r[1] !== ''; })
+    .filter(function (r) { return r[1] !== '' && isMine_(r[10]); })
     .map(function (r) {
       return {
         id: String(r[0]),
@@ -400,7 +433,7 @@ function compare_(before, after, renamed) {
   const current = items_(after);
   const rows = [];
   const add = function (action, item, field, from, to) {
-    rows.push([new Date(), 'App', action, item.type, text_(item.name), field, historyCell_(from), historyCell_(to)]);
+    rows.push([new Date(), 'App', action, item.type, text_(item.name), field, historyCell_(from), historyCell_(to), text_(account_.name)]);
   };
   old.forEach(function (item, key) {
     if (!current.has(key)) add('Eliminado', item, 'Todo', describe_(item), '');
@@ -472,9 +505,11 @@ function onEdit(e) {
 
 // ---------- Spreadsheet helpers ----------
 
-/** Stops with an error code. Its wording, in each language, is in Text.html. */
+/** Stops with an error code. Its wording, in each language, is in web/text.js. */
 function fail_(code, detail) {
-  throw new Error(code + (detail ? '|' + detail : ''));
+  const error = new Error(code + (detail ? '|' + detail : ''));
+  error.expected = true;
+  throw error;
 }
 
 function keyOf_(map, value) {
@@ -491,11 +526,6 @@ function sheet_(name) {
 function rows_(sheet) {
   const last = sheet.getLastRow();
   return last < 2 ? [] : sheet.getRange(2, 1, last - 1, sheet.getLastColumn()).getValues();
-}
-
-function findRow_(sheet, id) {
-  const i = rows_(sheet).findIndex(function (r) { return String(r[0]) === String(id); });
-  return i === -1 ? null : i + 2;
 }
 
 function appendRow_(sheet, values) {
@@ -528,7 +558,7 @@ function text_(value) {
 
 function withLock_(action) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  if (!lock.tryLock(15000)) fail_('busy');
   try {
     const result = action();
     SpreadsheetApp.flush();

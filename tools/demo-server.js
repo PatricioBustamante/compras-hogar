@@ -6,6 +6,9 @@
     getLastRow() { return this.rows.length; }
     getLastColumn() { return this.rows[0].length; }
     getMaxRows() { return 1000; }
+    getMaxColumns() { return this.rows[0].length; }
+    insertColumnsAfter(_, count) { this.rows.forEach(row => row.push(...Array(count).fill(''))); }
+    setFrozenRows() {}
     insertRowsAfter() {}
     deleteRow(n) { this.rows.splice(n - 1, 1); }
     getRange(r, c, height = 1, width = 1) {
@@ -13,10 +16,11 @@
       const range = {
         getValues: () => Array.from({ length: height }, (_, i) => Array.from({ length: width }, (_, j) => (rows[r - 1 + i] || [])[c - 1 + j] ?? '')),
         setValues: v => v.forEach((row, i) => {
-          if (!rows[r - 1 + i]) rows[r - 1 + i] = rows[0].map(() => '');
+          if (!rows[r - 1 + i]) rows[r - 1 + i] = (rows[0] || row).map(() => '');
           row.forEach((x, j) => { rows[r - 1 + i][c - 1 + j] = typeof x === 'string' ? x.replace(/^'/, '') : x; });
         }),
-        setValue: x => range.setValues([[x]])
+        setValue: x => range.setValues([[x]]),
+        setDataValidation() {}
       };
       return range;
     }
@@ -50,19 +54,30 @@
       ['o11', 'p9', 'Tienda A', 17990, '', today, ''],
       ['o8', 'p5', 'Tienda B', 84990, '', today, '']])
   };
-  let n = 0;
-  const SpreadsheetApp = { getActiveSpreadsheet: () => ({ getSheetByName: x => sheets[x] || null, getSpreadsheetTimeZone: () => '' }), flush() {} };
-  const LockService = { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) };
-  const PropertiesService = { getUserProperties: () => ({ setProperties: p => localStorage.setItem('demo-preferences', JSON.stringify(p)) }) };
+  const rule = new Proxy({}, { get: () => () => rule });
+  const book = {
+    getSheetByName: x => sheets[x] || null, getSpreadsheetTimeZone: () => '',
+    getNumSheets: () => Object.keys(sheets).length,
+    insertSheet: name => (sheets[name] = new Sheet([]))
+  };
+  const SpreadsheetApp = { getActiveSpreadsheet: () => book, flush() {}, newDataValidation: () => rule };
+  const LockService = { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) };
+  const properties = {};
+  const PropertiesService = { getScriptProperties: () => ({
+    getProperty: key => properties[key] ?? null,
+    getProperties: () => ({ ...properties }),
+    setProperty: (key, value) => { properties[key] = value; if (key === 'preferences:demo') localStorage.setItem('demo-preferences', value); },
+    deleteProperty: key => { delete properties[key]; }
+  }) };
   const Utilities = {
-    getUuid: () => 'demo-' + (++n),
+    getUuid: () => crypto.randomUUID(),
     formatDate: d => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'),
     parseDate: day => new Date(day + 'T00:00:00')
   };
 
-  // Copy of Code.gs
+  // Copy of the server code
   /* CODE */
-  const functions = { getData, saveProduct, setStatus, savePurchase, confirmPrices, deleteProduct, saveRooms, saveBudget, savePreferences };
+  const functions = { signIn, signUp, api };
   const runner = (success, failure) => new Proxy({}, { get: (_, k) =>
     k === 'withSuccessHandler' ? f => runner(f, failure) :
     k === 'withFailureHandler' ? f => runner(success, f) :
@@ -72,6 +87,13 @@
       success(r);
     }, 150) });
   window.google = { script: { run: runner() } };
-  window.preferences = JSON.parse(localStorage.getItem('demo-preferences')) || { language: 'automatic', theme: 'automatic' };
-  window.demoSheets = sheets; // To look at the simulated spreadsheet from the browser console.
+  window.invitation = '';
+
+  // The demo opens with the session of an account called "demo", which owns the sample list.
+  setUp_();
+  appendRow_(sheet_(SHEETS.accounts), ['demo', OWNER, ACCOUNT_ACTIVE, 'demo', new Date(), new Date()]);
+  localStorage.setItem('shopping-session', createSession_(findAccount_('demo')));
+  if (localStorage.getItem('demo-preferences')) properties['preferences:demo'] = localStorage.getItem('demo-preferences');
+  window.demoSheets = sheets; // To look at the simulated spreadsheet from the browser console, and for tools/test.js.
+  window.demoProperties = properties;
 })();

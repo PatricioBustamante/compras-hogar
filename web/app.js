@@ -1,4 +1,20 @@
-// "preferences" comes from the page that loads this file: apps-script/Index.html or docs/demo.html.
+/** Small storage of the browser. Some private modes do not allow it: then it lasts until the page closes. */
+const storage = {
+  values: {},
+  get(key) {
+    try { return localStorage.getItem('shopping-' + key); } catch (_) { return this.values[key] ?? null; }
+  },
+  set(key, value) {
+    this.values[key] = value;
+    try {
+      if (value === null) localStorage.removeItem('shopping-' + key);
+      else localStorage.setItem('shopping-' + key, value);
+    } catch (_) { /* the copy in memory is enough */ }
+  }
+};
+
+// The account keeps the preferences. The copy in the browser is for the sign-in screen.
+const preferences = { language: 'automatic', theme: 'automatic', ...JSON.parse(storage.get('preferences') || '{}') };
 let language;
 
 function applyPreferences() {
@@ -7,6 +23,7 @@ function applyPreferences() {
   page.lang = language;
   if (preferences.theme === 'automatic') delete page.dataset.theme;
   else page.dataset.theme = preferences.theme;
+  storage.set('preferences', JSON.stringify(preferences));
 }
 applyPreferences();
 
@@ -18,6 +35,7 @@ let loadState = 'loading'; // 'loading', 'ready' or 'failed'
 let view = 'pending'; // 'pending', 'bought' or 'search'
 let activeRoom = '';
 let editing = null;
+let session = storage.get('session'); // proves to the server who is asking; null when signed out
 
 /** Text in the current language. Extra arguments fill in the ones that need data. */
 function t(key, ...args) {
@@ -35,9 +53,22 @@ function create(tag, className, text) {
   return e;
 }
 
-function server(name, ...args) {
-  return new Promise((resolve, reject) =>
+/** Calls one of the three functions the server offers: signIn, signUp and api. */
+async function call(name, ...args) {
+  const answer = await new Promise((resolve, reject) =>
     google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+  if (answer.error) throw new Error(answer.error);
+  return answer.value;
+}
+
+/** Does something with the list of the person who is signed in. */
+async function server(name, ...args) {
+  try {
+    return await call('api', session, name, args);
+  } catch (e) {
+    if (e.message === 'sessionExpired') endSession(e);
+    throw e;
+  }
 }
 
 // One change at a time and in order, so a slow one never overwrites the next.
@@ -452,7 +483,7 @@ function renderAssigned() {
 }
 
 /** Sends the form of a sheet and closes it once saved. */
-async function sendForm(sheet, error, button, name, getArguments) {
+async function sendForm(sheet, error, button, name, getArguments, use = receive) {
   const controls = [...$(sheet).querySelectorAll('button, input')];
   if ($(button).disabled) return;
   showError(error);
@@ -462,7 +493,7 @@ async function sendForm(sheet, error, button, name, getArguments) {
     $(button).textContent = t('saving');
     const newData = await save(name, ...args);
     lastChange++; // an earlier answer still on its way is older than this one
-    receive(newData);
+    use(newData);
     $(sheet).close();
   } catch (e) {
     showError(error, e);
@@ -743,6 +774,116 @@ function openSettings() {
   $('settings').showModal();
 }
 
+// ---------- Account ----------
+
+let creating = false; // whether the access screen creates an account or signs in
+
+function showAccess(create, error) {
+  creating = create;
+  const signedOut = !session;
+  ['bar', 'content', 'tabs'].forEach(id => { $(id).hidden = signedOut; });
+  $('access').hidden = !signedOut;
+  if (!signedOut) return;
+  $('toast').hidden = true;
+  $('access-title').textContent = t(creating ? 'signUp' : 'signIn');
+  $('access-intro').textContent = t(creating ? 'signUpIntro' : 'signInIntro');
+  $('access-send').textContent = t(creating ? 'signUp' : 'signIn');
+  $('access-switch').textContent = t(creating ? 'haveAccount' : 'haveInvitation');
+  $('invitation-row').hidden = $('access-hint').hidden = !creating;
+  $('password').autocomplete = creating ? 'new-password' : 'current-password';
+  showPassword(false);
+  showError('access-error', error);
+}
+
+function showPassword(visible) {
+  $('password').type = visible ? 'text' : 'password';
+  $('show-password').textContent = t(visible ? 'hidePassword' : 'showPassword');
+}
+
+function startSession(answer) {
+  session = answer.token;
+  storage.set('session', session);
+}
+
+/** Forgets everything about the person who was signed in. */
+function endSession(error) {
+  session = null;
+  storage.set('session', null);
+  data = { rooms: [], products: [], budget: { total: null, rooms: [] } };
+  loadState = 'loading';
+  view = 'pending';
+  activeRoom = '';
+  lastChange++;
+  $('search').value = '';
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  render();
+  showAccess(false, error);
+}
+
+async function sendAccess() {
+  const controls = [...$('access').querySelectorAll('button, input')];
+  const input = { username: $('username').value, password: $('password').value, invitation: $('invitation').value, language };
+  showError('access-error');
+  controls.forEach(c => { c.disabled = true; });
+  $('access-send').textContent = t(creating ? 'signingUp' : 'signingIn');
+  try {
+    startSession(await call(creating ? 'signUp' : 'signIn', input));
+    $('password').value = $('invitation').value = '';
+    showAccess(false);
+    load();
+    scrollTo(0, 0);
+  } catch (e) {
+    showError('access-error', e);
+    $('access-error').scrollIntoView({ block: 'center' });
+  } finally {
+    controls.forEach(c => { c.disabled = false; });
+    $('access-send').textContent = t(creating ? 'signUp' : 'signIn');
+  }
+}
+
+async function signOut() {
+  const closed = save('signOut'); // after the changes still on their way
+  $('sign-out').disabled = true;
+  try { await closed; } catch (_) { /* this device forgets the session anyway */ }
+  $('sign-out').disabled = false;
+  if (session) endSession();
+}
+
+function openPassword() {
+  ['current-password', 'new-password', 'repeat-password'].forEach(id => { $(id).value = ''; });
+  $('password-account').value = $('account-name').textContent;
+  showError('password-error');
+  $('password-editor').showModal();
+}
+
+async function openInvite() {
+  const copy = $('copy-invite');
+  $('invite-link').value = '';
+  copy.textContent = t('creatingInvitation');
+  copy.disabled = true;
+  showError('invite-error');
+  $('invite').showModal();
+  try {
+    $('invite-link').value = (await save('createInvitation')).link;
+    copy.disabled = false;
+  } catch (e) {
+    showError('invite-error', e);
+  }
+  copy.textContent = t('copyLink');
+}
+
+async function copyInvite() {
+  const input = $('invite-link');
+  try {
+    await navigator.clipboard.writeText(input.value);
+  } catch (_) {
+    // Google shows the app inside a frame that may not allow the clipboard.
+    input.select();
+    if (!document.execCommand('copy')) return;
+  }
+  $('copy-invite').textContent = t('linkCopied');
+}
+
 // ---------- Start ----------
 
 let loadError;
@@ -759,7 +900,15 @@ function load() {
   loadState = 'loading';
   showError('error');
   render();
-  server('getData').then(receive).catch(e => {
+  server('start').then(start => {
+    Object.assign(preferences, start.preferences);
+    applyPreferences();
+    renderText();
+    $('account-name').textContent = start.username;
+    $('settings-invite').hidden = !start.owner;
+    receive(start.data);
+  }).catch(e => {
+    if (!session) return; // the access screen already says why
     loadState = 'failed';
     loadError = e;
     render();
@@ -798,7 +947,23 @@ $('budget-form').onsubmit = e => {
 };
 $('close-settings').onclick = () => $('settings').close();
 document.querySelectorAll('[name=language], [name=theme]').forEach(input => input.onchange = () => choosePreference(input.name, input.value));
-addEventListener('languagechange', () => { if (preferences.language === 'automatic') { applyPreferences(); renderText(); render(); } });
+addEventListener('languagechange', () => { if (preferences.language === 'automatic') { applyPreferences(); renderText(); render(); showAccess(creating); } });
+$('access-form').onsubmit = e => { e.preventDefault(); if (!$('access-send').disabled) sendAccess(); };
+$('access-switch').onclick = () => { showAccess(!creating); $(creating && !$('invitation').value ? 'invitation' : 'username').focus(); };
+$('show-password').onclick = () => showPassword($('password').type === 'password');
+$('sign-out').onclick = signOut;
+$('settings-password').onclick = () => { $('settings').close(); openPassword(); };
+$('cancel-password').onclick = () => $('password-editor').close();
+$('password-form').onsubmit = e => {
+  e.preventDefault();
+  sendForm('password-editor', 'password-error', 'save-password', 'changePassword', () => {
+    if ($('new-password').value !== $('repeat-password').value) throw new Error('passwordsDiffer');
+    return [$('current-password').value, $('new-password').value];
+  }, startSession);
+};
+$('settings-invite').onclick = () => { $('settings').close(); openInvite(); };
+$('close-invite').onclick = () => $('invite').close();
+$('copy-invite').onclick = copyInvite;
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   view = b.dataset.view;
   render();
@@ -809,4 +974,7 @@ $('search').oninput = render;
 $('search-form').onsubmit = e => { e.preventDefault(); $('search').blur(); };
 new IntersectionObserver(([title]) => $('bar').classList.toggle('ds-bar--compact', !title.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
 renderText();
-load();
+$('invitation').value = window.invitation || '';
+render();
+showAccess(Boolean(window.invitation));
+if (session) load();

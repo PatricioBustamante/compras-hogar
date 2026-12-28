@@ -29,3 +29,9 @@
 .stepper .ds-icon-button { border: 0; background: var(--ds-color-fill); }
 .old-price { color: var(--ds-color-text) !important; font-weight: var(--ds-weight-medium); }
 .room-row s { overflow-wrap: anywhere; color: var(--ds-color-text-secondary); }
+/* Sign in and create account. */
+.access { padding-top: var(--ds-space-7); }
+.access__intro { padding: 0 var(--ds-space-1) var(--ds-space-5); line-height: 1.4; color: var(--ds-color-text-secondary); }
+.access .ds-error { margin: 0 0 var(--ds-space-4); }
+.access .ds-button--large { margin-top: var(--ds-space-3); }
+.access .ds-button--primary { margin-top: var(--ds-space-6); }

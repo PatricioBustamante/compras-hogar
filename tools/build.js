@@ -1,4 +1,4 @@
-// Builds docs/, the folder that GitHub Pages publishes, from web/, design-system/ and apps-script/Code.gs.
+// Builds docs/, the folder that GitHub Pages publishes, from web/, design-system/ and apps-script/.
 // Usage, from the project folder: node tools/build.js (requires Node.js, nothing else to install)
 const fs = require('fs');
 const path = require('path');
@@ -30,9 +30,11 @@ ${['text', 'icons', 'app'].map(name => read('web/' + name + '.js')).join('\n')}
 })();
 `);
 
-write('demo-server.js', fill(read('tools/demo-server.js'), '/* CODE */', read('apps-script/Code.gs')));
+const server = ['Code', 'Accounts', 'Password'].map(name => read('apps-script/' + name + '.gs')).join('\n');
+write('demo-server.js', fill(read('tools/demo-server.js'), '/* CODE */', server.replace(/(APP_URL = )'[^']+'/, "$1SITE_URL + 'demo.html'")));
 write('demo.html', read('web/demo.html'));
-write('index.html', fill(read('web/home.html'), '/* SYSTEM */', system));
+const home = fill(read('web/home.html'), '/* SYSTEM */', system);
+write('index.html', fill(home, '/* APP_URL */', server.match(/APP_URL = '([^']+)'/)[1]));
 write('.nojekyll', '');
 
 console.log('Done: docs/');
