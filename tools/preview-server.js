@@ -77,17 +77,13 @@
 
   // Copy of the server code
   /* CODE */
-  const functions = { signIn, signUp, api };
-  const runner = (success, failure) => new Proxy({}, { get: (_, k) =>
-    k === 'withSuccessHandler' ? f => runner(f, failure) :
-    k === 'withFailureHandler' ? f => runner(success, f) :
-    (...args) => setTimeout(() => {
-      let r;
-      try { r = JSON.parse(JSON.stringify(functions[k](...args) ?? null)); } catch (e) { return failure(e); }
-      success(r);
-    }, 150) });
-  window.google = { script: { run: runner() } };
-  window.invitation = '';
+  const ContentService = { MimeType: {}, createTextOutput: text => ({ text, setMimeType() { return this; } }) };
+  // Takes the place of the network: the interface sends the same requests as to the real backend.
+  window.fetch = async (_, { body }) => {
+    await new Promise(resolve => setTimeout(resolve, 150));
+    const { text } = doPost({ postData: { contents: body } });
+    return { json: async () => JSON.parse(text) };
+  };
 
   // The preview opens with the session of an account called "demo", which owns the sample list.
   setUp_();

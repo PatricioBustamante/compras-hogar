@@ -14,8 +14,9 @@ const window = {};
 vm.runInNewContext(read('preview/preview-server.js'), { window, localStorage, crypto, setTimeout: action => setImmediate(action), console: { error() {} } });
 const { previewSheets: sheets, previewProperties: properties } = window;
 
-const call = (name, ...args) => new Promise((resolve, reject) =>
-  window.google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+const send = body => window.fetch('', { body }).then(response => response.json());
+// call('api', token, action, args) or call('signIn', input), as the interface does it.
+const call = (name, ...rest) => send(JSON.stringify(name === 'api' ? { token: rest[0], action: rest[1], args: rest[2] } : { action: name, args: rest }));
 const ok = async (...args) => { const r = await call(...args); assert.ok(!r.error, r.error); return r.value; };
 const fails = async (code, ...args) => assert.equal((await call(...args)).error?.split('|')[0], code);
 const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter(r => r[column] === name));
@@ -23,7 +24,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
 (async function () {
   // Google lets anyone call every function whose name does not end in "_".
   const open = files.flatMap(code => [...code.matchAll(/^(?:async )?function\*? *(\w+)/gm)].map(m => m[1])).filter(name => !name.endsWith('_'));
-  assert.deepEqual(open.sort(), ['api', 'doGet', 'onEdit', 'signIn', 'signUp']);
+  assert.deepEqual(open.sort(), ['doGet', 'doPost', 'onEdit']);
   assert.ok(!files.some(code => /^(const|let|var) \w+ = (async )?(function|\()/m.test(code)), 'functions must not hide in variables');
 
   // Password hashing gives the same result as Node.js.
@@ -59,7 +60,7 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
 
   // A guest starts with an empty list.
   const invitation = await ok('api', owner, 'createInvitation', []);
-  assert.ok(invitation.link.endsWith('?invitation=' + invitation.code));
+  assert.equal(invitation.link, 'https://patriciobustamante.github.io/compras-hogar/?invitation=' + invitation.code);
   await fails('usernameTaken', 'signUp', { username: 'PAT', password, invitation: invitation.code });
   const ana = (await ok('signUp', { username: 'ana', password, invitation: invitation.code, language: 'en' })).token;
   const anaStart = await ok('api', ana, 'start', []);
@@ -70,7 +71,9 @@ const rowsOf = (sheet, name, column) => JSON.stringify(sheets[sheet].rows.filter
   for (const token of [null, '', 'x', 'a'.repeat(64), { length: 64 }]) {
     for (const action of ['start', 'getData', 'deleteProduct', 'createInvitation']) await fails('sessionExpired', 'api', token, action, ['p1']);
   }
-  for (const action of ['constructor', 'readAll_', '__proto__', 'signUp']) await fails('unexpected', 'api', ana, action, []);
+  for (const action of ['constructor', 'readAll_', '__proto__', undefined]) await fails('unexpected', 'api', ana, action, []);
+
+  for (const body of ['', 'null', '[]', '{"action":"signIn"}', '{"action":"start"}']) assert.ok(['unexpected', 'sessionExpired'].includes((await send(body)).error));
 
   // One person cannot read or change the list of another, even knowing the ids.
   const ownerData = () => JSON.stringify(sheets.Productos.rows.filter(r => r[10] !== 'ana')) + JSON.stringify(sheets.Precios.rows.filter(r => /^p\d$/.test(r[1])))

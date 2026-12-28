@@ -1,14 +1,12 @@
 /**
  * Home shopping list.
  * This file has the lists; Accounts.gs decides who is asking and Password.gs protects the passwords.
- * This code lives inside the spreadsheet that works as the database. The interface comes from GitHub Pages.
+ * This is the backend: it lives inside the spreadsheet that works as the database. The interface is in GitHub Pages.
  * @OnlyCurrentDoc
  */
 
-// Where GitHub Pages publishes the interface (docs/ in the repository).
+// The address of the app: where GitHub Pages publishes the interface (docs/ in the repository).
 const SITE_URL = 'https://patriciobustamante.github.io/compras-hogar/';
-// The address of the app. tools/build.js also puts it in the home page.
-const APP_URL = 'https://script.google.com/macros/s/AKfycbxKF74YqNFZpsbPnRSO79-NrdjraDuhxJJIwwVZYtV0_QDYg3M66EdGPh1MpRKuY_sR/exec';
 
 // The spreadsheet is in Spanish. These names must match its tabs and values;
 // the rest of the code uses only the English keys.
@@ -21,16 +19,22 @@ const MAX_QUANTITY = 999;
 
 const LANGUAGES = ['automatic', 'es', 'en'];
 const THEMES = ['automatic', 'light', 'dark'];
-const TITLES = { es: 'Compras del departamento', en: 'Home shopping list' };
 
+/** The interface sends every request here, as JSON: { action, token, args }. The answer is { value } or { error }. */
+function doPost(e) {
+  const answer = respond_(function () { return answer_(JSON.parse(e.postData.contents)); });
+  return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/** Sends old links to the interface. The first visit of all prepares the spreadsheet. */
 function doGet(e) {
   setUp_();
-  const language = /^es/i.test(Session.getActiveUserLocale()) ? 'es' : 'en';
+  const invitation = cleanInvitation_(e && e.parameter && e.parameter.invitation);
   const page = HtmlService.createTemplateFromFile('Index');
-  page.siteUrl = SITE_URL;
-  page.invitation = cleanInvitation_(e && e.parameter && e.parameter.invitation);
+  page.spanish = /^es/i.test(Session.getActiveUserLocale());
+  page.link = SITE_URL + (invitation ? '?invitation=' + invitation : '');
   return page.evaluate()
-    .setTitle(TITLES[language])
+    .setTitle(page.spanish ? 'Compras del departamento' : 'Home shopping list')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
 

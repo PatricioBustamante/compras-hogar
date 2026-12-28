@@ -199,6 +199,7 @@ const TEXT = {
       ownerOnly: 'Solo quien administra la app puede invitar.',
       busy: 'La planilla está ocupada. Intenta otra vez en unos segundos.',
       unexpected: 'Algo falló. Intenta otra vez.',
+      connectionFailed: 'No hay conexión con el servidor. Revisa tu internet e intenta otra vez.',
       sheetMissing: sheet => 'Falta la pestaña "' + sheet + '" en la planilla.'
     }
   },
@@ -389,6 +390,7 @@ const TEXT = {
       ownerOnly: 'Only the person who manages the app can invite.',
       busy: 'The spreadsheet is busy. Try again in a few seconds.',
       unexpected: 'Something went wrong. Try again.',
+      connectionFailed: 'The server cannot be reached. Check your internet and try again.',
       sheetMissing: sheet => 'The "' + sheet + '" tab is missing from the spreadsheet.'
     }
   }
@@ -573,6 +575,9 @@ function symbol(icon, name) {
   return box;
 }
 
+// The backend: the Apps Script web app (apps-script/). It checks the session in every request.
+const API_URL = 'https://script.google.com/macros/s/AKfycbxKF74YqNFZpsbPnRSO79-NrdjraDuhxJJIwwVZYtV0_QDYg3M66EdGPh1MpRKuY_sR/exec';
+
 /** Small storage of the browser. Some private modes do not allow it: then it lasts until the page closes. */
 const storage = {
   values: {},
@@ -628,10 +633,15 @@ function create(tag, className, text) {
   return e;
 }
 
-/** Calls one of the three functions the server offers: signIn, signUp and api. */
-async function call(name, ...args) {
-  const answer = await new Promise((resolve, reject) =>
-    google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[name](...args));
+/** Sends a request to the backend. As plain text, because Google does not answer the check that browsers make before sending JSON. */
+async function call(action, args, token) {
+  let answer;
+  try {
+    const response = await fetch(API_URL, { method: 'POST', credentials: 'omit', body: JSON.stringify({ action, token, args }) });
+    answer = await response.json();
+  } catch (_) {
+    throw new Error('connectionFailed');
+  }
   if (answer.error) throw new Error(answer.error);
   return answer.value;
 }
@@ -639,7 +649,7 @@ async function call(name, ...args) {
 /** Does something with the list of the person who is signed in. */
 async function server(name, ...args) {
   try {
-    return await call('api', session, name, args);
+    return await call(name, args, session);
   } catch (e) {
     if (e.message === 'sessionExpired') endSession(e);
     throw e;
@@ -1402,7 +1412,7 @@ async function sendAccess() {
   controls.forEach(c => { c.disabled = true; });
   $('access-send').textContent = t(creating ? 'signingUp' : 'signingIn');
   try {
-    startSession(await call(creating ? 'signUp' : 'signIn', input));
+    startSession(await call(creating ? 'signUp' : 'signIn', [input]));
     $('password').value = $('invitation').value = '';
     showAccess(false);
     load();
@@ -1452,7 +1462,7 @@ async function copyInvite() {
   try {
     await navigator.clipboard.writeText(input.value);
   } catch (_) {
-    // Google shows the app inside a frame that may not allow the clipboard.
+    // Some browsers do not allow this way of copying.
     input.select();
     if (!document.execCommand('copy')) return;
   }
@@ -1549,9 +1559,11 @@ $('search').oninput = render;
 $('search-form').onsubmit = e => { e.preventDefault(); $('search').blur(); };
 new IntersectionObserver(([title]) => $('bar').classList.toggle('ds-bar--compact', !title.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
 renderText();
-$('invitation').value = window.invitation || '';
+const invitation = new URLSearchParams(location.search).get('invitation') || '';
+if (invitation) history.replaceState(null, '', location.pathname); // it works once, so it should not stay in the address
+$('invitation').value = invitation;
 render();
-showAccess(Boolean(window.invitation));
+showAccess(Boolean(invitation));
 if (session) load();
 
 })();

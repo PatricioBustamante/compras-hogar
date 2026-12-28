@@ -9,24 +9,26 @@ A phone app that lists what is left to buy for each room, compares prices betwee
 | Piece | What it does |
 |---|---|
 | GitHub | Keeps the main version of the code. The folder on the computer is a clone. |
-| GitHub Pages | Publishes `docs/`: the interface and a page that goes straight to the app. It never has personal data. |
-| Google Apps Script | Opens the app, checks who is using it, and reads and writes the spreadsheet. |
+| GitHub Pages | The frontend. Publishes `docs/`, the whole interface. It never has personal data. |
+| Google Apps Script | The backend. Checks who is asking, and reads and writes the spreadsheet. It has no interface. |
 | Google Sheets | The database, with a history of every change. |
 
-The app opens at the Apps Script address. That page is almost empty: it loads the interface (`app.js`) from GitHub Pages and talks to the spreadsheet with `google.script.run`. The script runs as the owner of the spreadsheet and is open to anyone with the address, so signing in is what protects the lists. There are no passwords or keys in the code.
+The app opens and stays at the GitHub Pages address. For each action, the interface sends a POST request to the Apps Script web app (`API_URL`, in `web/app.js`) with `{ action, token, args }`, and gets `{ value }` or `{ error }` as JSON. The script runs as the owner of the spreadsheet and accepts requests from anyone, so the session, checked in every request, is what protects the lists. There are no passwords or keys in the code.
 
-Whoever can change `docs/app.js` in this repository can change what the app does with the data, so protect the GitHub account with two-factor authentication.
+Opening the Apps Script address only shows a button to the app, for old links.
+
+The browser keeps the session for `patriciobustamante.github.io`, which every GitHub Pages site of this account shares. Whoever can change this repository, or publish code in another of those sites, could reach the session, so protect the GitHub account with two-factor authentication.
 
 ## Accounts
 
-- **Invitations.** Only the owner creates them, in Settings > Invite someone. Each link works once, for 7 days. The first invitation is in the `Invitaciones` tab, which the app adds the first time it opens: the first account is the owner's and gets every row without an account.
+- **Invitations.** Only the owner creates them, in Settings > Invite someone. Each link works once, for 7 days. The first invitation is in the `Invitaciones` tab, which appears when the owner opens the Apps Script address for the first time: the first account is the owner's and gets every row without an account.
 - **Lists.** Each account sees and changes only its own products, rooms and budget. The owner of the spreadsheet can see all of them there.
 - **Passwords.** The spreadsheet has only the result of PBKDF2-HMAC-SHA256 with 600,000 rounds and a random salt, which cannot be turned back into the password. After 5 wrong attempts the account pauses for 15 minutes.
 - **Sessions.** They last 30 days. Only a hash of each one is stored, in the properties of the script. Changing the password closes the ones on other devices.
 - **Forgotten password.** Clear its `Contraseña protegida` cell and send a new invitation. The person creates the account again with the same username and keeps the list.
 - **Block someone.** Set `Estado` to `Bloqueada`. It works right away. Do not change a username: the rows of the list are tied to it.
 
-Anyone can call the server functions whose name does not end in `_`. There are only three for the app: `signIn`, `signUp` and `api`, which checks the session before every action. Add new actions to the list in `Accounts.gs`, never as a public function. `tools/test.js` checks this.
+Requests enter through `doPost`. `signIn` and `signUp` are the only actions that work without a session. Add new actions to the list in `Accounts.gs`. Anyone can also call the functions whose name does not end in `_`, so never add another one of those. `tools/test.js` checks this.
 
 ## Folders
 
@@ -50,7 +52,7 @@ Anyone can call the server functions whose name does not end in `_`. There are o
 
 1. The first time: `clasp login`, and copy `.clasp.example.json` to `.clasp.json` with the id of the Apps Script project.
 2. `clasp push`. It replaces everything in the online project, so do not edit the code there.
-3. `clasp update-deployment DEPLOYMENT_ID`. The id is the long part of the app address in `APP_URL`, in `Code.gs`. The address stays the same.
+3. `clasp update-deployment DEPLOYMENT_ID`. The id is the long part of `API_URL`, in `web/app.js`. The address stays the same.
 
 If a change touches both sides, keep the server compatible with the previous interface until the new one is out.
 
@@ -94,7 +96,7 @@ The names and the values `Alta`, `Media`, `Baja`, `Pendiente` and `Comprado` sta
 Every visible text is in `web/text.js`. To add a language:
 
 1. Copy the `en` block, translate it and keep the same keys.
-2. Add its code to `LANGUAGES` and `TITLES` in `Code.gs`, to `ROOMS` in `Accounts.gs`, and to `NUMBER_FORMAT` in `web/app.js` and the language list in `web/page.html`.
+2. Add its code to `LANGUAGES` in `Code.gs`, to `ROOMS` in `Accounts.gs`, and to `NUMBER_FORMAT` in `web/app.js` and the language list in `web/page.html`.
 3. Add its words to `KEYWORDS` and `IDEAS` in `web/icons.js`.
 
 Products, rooms, stores and notes are personal data and are never translated.

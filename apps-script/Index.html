@@ -1,15 +1,12 @@
 <!DOCTYPE html>
 <html>
 <head>
-<base target="_blank">
 <meta charset="utf-8">
-<style>:root { color-scheme: light dark; } #app { padding: 40px 24px; font: 17px/1.4 system-ui, sans-serif; }</style>
-<!-- Only letters and numbers: doGet cleans it. -->
-<script>window.invitation = '<?= invitation ?>';</script>
+<style>:root { color-scheme: light dark; } body { padding: 96px 24px; text-align: center; font: 17px/1.4 system-ui, sans-serif; } a { display: inline-block; margin-top: 24px; padding: 14px 28px; border-radius: 99px; background: #1e6ef4; color: #fff; text-decoration: none; font-weight: 600; }</style>
 </head>
 <body>
-<div id="app"></div>
-<!-- The whole interface. It comes from the docs/ folder of the repository, published by GitHub Pages. -->
-<script src="<?= siteUrl ?>app.js" onerror="document.getElementById('app').textContent = /^es/i.test(navigator.language) ? 'No se pudo cargar la app. Revisa tu conexión y recarga la página.' : 'The app could not be loaded. Check your connection and reload the page.'"></script>
+<!-- Only for old links: the app is in GitHub Pages. Google does not let this page go there without a tap. -->
+<p><?= spanish ? 'La app cambió de dirección.' : 'The app has a new address.' ?></p>
+<a href="<?= link ?>" target="_top"><?= spanish ? 'Abrir la app' : 'Open the app' ?></a>
 </body>
 </html>

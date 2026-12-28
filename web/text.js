@@ -190,6 +190,7 @@ const TEXT = {
       ownerOnly: 'Solo quien administra la app puede invitar.',
       busy: 'La planilla está ocupada. Intenta otra vez en unos segundos.',
       unexpected: 'Algo falló. Intenta otra vez.',
+      connectionFailed: 'No hay conexión con el servidor. Revisa tu internet e intenta otra vez.',
       sheetMissing: sheet => 'Falta la pestaña "' + sheet + '" en la planilla.'
     }
   },
@@ -380,6 +381,7 @@ const TEXT = {
       ownerOnly: 'Only the person who manages the app can invite.',
       busy: 'The spreadsheet is busy. Try again in a few seconds.',
       unexpected: 'Something went wrong. Try again.',
+      connectionFailed: 'The server cannot be reached. Check your internet and try again.',
       sheetMissing: sheet => 'The "' + sheet + '" tab is missing from the spreadsheet.'
     }
   }

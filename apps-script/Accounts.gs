@@ -1,8 +1,8 @@
 /**
  * Accounts, sessions and invitations.
  *
- * Anyone with the address can call the functions of this project whose name does not end in "_", so there are only
- * three for the app: signIn, signUp and api. Everything that touches a list goes through api, which checks the session.
+ * Anyone with the address can send a request to doPost and call the functions of this project whose name does not
+ * end in "_". So every request goes through answer_, which checks the session before touching a list.
  */
 
 const ACCOUNT_ACTIVE = 'Activa';
@@ -36,62 +36,59 @@ function actions_() {
 let account_ = null;
 let session_ = '';
 
-// ---------- Called by the app ----------
+// ---------- Requests ----------
 
-function api(token, action, args) {
-  return respond_(function () {
-    openSession_(token);
-    const actions = actions_();
-    if (!Object.prototype.hasOwnProperty.call(actions, action)) fail_('unexpected');
-    return actions[action].apply(null, args || []);
-  });
+function answer_(request) {
+  const args = request.args || [];
+  if (request.action === 'signIn') return signIn_(args[0]);
+  if (request.action === 'signUp') return signUp_(args[0]);
+  openSession_(request.token);
+  const actions = actions_();
+  if (!Object.prototype.hasOwnProperty.call(actions, request.action)) fail_('unexpected');
+  return actions[request.action].apply(null, args);
 }
 
-function signIn(input) {
-  return respond_(function () {
-    const account = checkPassword_(cleanName_(input.username), String(input.password || ''));
-    if (account.status !== ACCOUNT_ACTIVE) fail_('accountBlocked');
-    sheet_(SHEETS.accounts).getRange(account.row, 6).setValue(new Date());
-    return { token: createSession_(account) };
-  });
+function signIn_(input) {
+  const account = checkPassword_(cleanName_(input.username), String(input.password || ''));
+  if (account.status !== ACCOUNT_ACTIVE) fail_('accountBlocked');
+  sheet_(SHEETS.accounts).getRange(account.row, 6).setValue(new Date());
+  return { token: createSession_(account) };
 }
 
 /** Creates an account with an invitation. The first one of all belongs to the owner of the spreadsheet. */
-function signUp(input) {
-  return respond_(function () {
-    const name = cleanName_(input.username);
-    const password = String(input.password || '');
-    if (!/^[a-z0-9][a-z0-9._%+@-]{2,59}$/.test(name)) fail_('usernameInvalid');
-    validatePassword_(password, name);
-    findInvitation_(input.invitation);
-    const key = hashPassword_(password, newSecret_(), HASH_ROUNDS);
+function signUp_(input) {
+  const name = cleanName_(input.username);
+  const password = String(input.password || '');
+  if (!/^[a-z0-9][a-z0-9._%+@-]{2,59}$/.test(name)) fail_('usernameInvalid');
+  validatePassword_(password, name);
+  findInvitation_(input.invitation);
+  const key = hashPassword_(password, newSecret_(), HASH_ROUNDS);
 
-    return withLock_(function () {
-      // Checked again: someone else may have used the invitation or the name in the meantime.
-      const invitation = findInvitation_(input.invitation);
-      const sheet = sheet_(SHEETS.accounts);
-      const existing = findAccount_(name);
-      if (existing) {
-        // The owner clears the password of someone who forgot it, who then needs a new invitation.
-        if (existing.key) fail_('usernameTaken');
-        sheet.getRange(existing.row, 2).setValue(text_(key));
-      } else {
-        if (hasData_(name)) fail_('usernameTaken');
-        const role = accounts_().length ? GUEST : OWNER;
-        appendRow_(sheet, [text_(name), text_(key), role, ACCOUNT_ACTIVE, new Date(), new Date()]);
-      }
-      sheet_(SHEETS.invitations).getRange(invitation, 5, 1, 2).setValues([[text_(name), new Date()]]);
-      SpreadsheetApp.flush();
+  return withLock_(function () {
+    // Checked again: someone else may have used the invitation or the name in the meantime.
+    const invitation = findInvitation_(input.invitation);
+    const sheet = sheet_(SHEETS.accounts);
+    const existing = findAccount_(name);
+    if (existing) {
+      // The owner clears the password of someone who forgot it, who then needs a new invitation.
+      if (existing.key) fail_('usernameTaken');
+      sheet.getRange(existing.row, 2).setValue(text_(key));
+    } else {
+      if (hasData_(name)) fail_('usernameTaken');
+      const role = accounts_().length ? GUEST : OWNER;
+      appendRow_(sheet, [text_(name), text_(key), role, ACCOUNT_ACTIVE, new Date(), new Date()]);
+    }
+    sheet_(SHEETS.invitations).getRange(invitation, 5, 1, 2).setValues([[text_(name), new Date()]]);
+    SpreadsheetApp.flush();
 
-      account_ = findAccount_(name);
-      if (account_.status !== ACCOUNT_ACTIVE) fail_('accountBlocked');
-      if (!readRooms_().length) {
-        appendRows_(sheet_(SHEETS.rooms), (ROOMS[input.language] || ROOMS.es).map(function (room, i) {
-          return [text_(room), i + 1, '', text_(name)];
-        }));
-      }
-      return { token: createSession_(account_) };
-    });
+    account_ = findAccount_(name);
+    if (account_.status !== ACCOUNT_ACTIVE) fail_('accountBlocked');
+    if (!readRooms_().length) {
+      appendRows_(sheet_(SHEETS.rooms), (ROOMS[input.language] || ROOMS.es).map(function (room, i) {
+        return [text_(room), i + 1, '', text_(name)];
+      }));
+    }
+    return { token: createSession_(account_) };
   });
 }
 
@@ -228,7 +225,7 @@ function addInvitation_(expires) {
   const hash = sha256_(newSecret_());
   let code = '';
   for (let i = 0; i < 12; i++) code += 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[parseInt(hash.substr(i * 2, 2), 16) % 32];
-  const link = APP_URL + '?invitation=' + code;
+  const link = SITE_URL + '?invitation=' + code;
   appendRow_(sheet_(SHEETS.invitations), [text_(code), text_(link), new Date(), expires, '', '']);
   return { code: code, link: link };
 }

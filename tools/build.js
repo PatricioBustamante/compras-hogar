@@ -31,8 +31,7 @@ ${['text', 'icons', 'app'].map(name => read('web/' + name + '.js')).join('\n')}
 `);
 
 const server = ['Code', 'Accounts', 'Password'].map(name => read('apps-script/' + name + '.gs')).join('\n');
-const home = fill(read('web/home.html'), '/* SYSTEM */', system);
-write('index.html', fill(home, '/* APP_URL */', server.match(/APP_URL = '([^']+)'/)[1]));
+write('index.html', read('web/index.html'));
 write('.nojekyll', '');
 
 // The same interface with a simulated spreadsheet, only for this computer and for tools/test.js.
