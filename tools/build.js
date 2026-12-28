@@ -31,7 +31,9 @@ ${['text', 'icons', 'app'].map(name => read('web/' + name + '.js')).join('\n')}
 `);
 
 const server = ['Code', 'Accounts', 'Password'].map(name => read('apps-script/' + name + '.gs')).join('\n');
-write('index.html', read('web/index.html'));
+// The address of app.js changes with its content, so a browser never joins a new page with an old copy of the code.
+const version = require('crypto').createHash('sha256').update(read('docs/app.js')).digest('hex').slice(0, 10);
+write('index.html', fill(read('web/index.html'), 'src="app.js"', 'src="app.js?v=' + version + '"'));
 write('.nojekyll', '');
 
 // The same interface with a simulated spreadsheet, only for this computer and for tools/test.js.
