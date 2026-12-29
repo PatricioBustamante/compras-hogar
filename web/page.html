@@ -1,12 +1,11 @@
 <header class="ds-bar" id="bar">
   <button class="ds-icon-button ds-bar__start" id="open-settings" type="button" data-label="settings">{{icon:settings}}</button>
   <span class="ds-bar__title" id="small-title" aria-hidden="true"></span>
-  <button class="ds-icon-button ds-icon-button--primary" id="add" type="button" data-label="addProduct" disabled>{{icon:add}}</button>
+  <button class="ds-icon-button" id="layout" type="button"></button>
 </header>
 <main class="ds-content" id="content">
   <h1 class="ds-title" id="title"></h1>
-  <form class="ds-search" id="search-form" role="search" hidden>{{icon:search}}<input class="ds-input" id="search" type="text" autocomplete="off" enterkeyhint="search" data-placeholder="product" data-label="searchLabel"></form>
-  <div class="ds-summary" id="total-block">
+  <div class="ds-summary total">
     <p class="ds-label" id="total-title"></p>
     <p class="ds-summary__figure" id="total"></p>
     <p class="ds-summary__detail" id="summary"></p>
@@ -24,13 +23,25 @@
     <button class="ds-link" id="undo" type="button" data-text="undo"></button>
   </div>
 </div>
-<nav class="ds-tabs" id="tabs" data-label="mainNavigation">
-  <div class="ds-tabs__group">
-    <button class="ds-tab" type="button" data-view="pending" data-text="toBuy"></button>
-    <button class="ds-tab" type="button" data-view="bought" data-text="bought"></button>
+<div class="ds-dock" id="dock"><button class="ds-dock__field" id="add" type="button" disabled>{{icon:add}}<span data-text="whatDoYouNeed"></span></button></div>
+
+<dialog class="ds-screen" id="adder" data-label="addProduct">
+  <form class="ds-screen__header" id="adder-form" role="search">
+    <div class="ds-search">{{icon:search}}<input class="ds-input" id="search" type="text" autocomplete="off" enterkeyhint="done" maxlength="80" data-placeholder="whatDoYouNeed" data-label="searchLabel"></div>
+    <button class="ds-link" id="close-adder" type="button" data-text="done"></button>
+  </form>
+  <div class="ds-screen__body">
+    <div class="ds-error" id="adder-error" role="alert" hidden></div>
+    <div class="added">
+      <p role="status" id="added-text"></p>
+      <div id="added-actions" hidden>
+        <button class="ds-link" id="added-details" type="button" data-text="details"></button>
+        <button class="ds-link" id="added-undo" type="button" data-text="undo"></button>
+      </div>
+    </div>
+    <div id="results"></div>
   </div>
-  <button class="ds-tab ds-tab--single" type="button" data-view="search" data-label="search">{{icon:search}}</button>
-</nav>
+</dialog>
 
 <main class="ds-content access" id="access" hidden>
   <form id="access-form" novalidate>

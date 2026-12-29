@@ -58,6 +58,7 @@ Components only use tokens named after their role, such as `ink` or `danger-text
 | Alert | `ds-error` |
 | Modal | `ds-sheet`, and `ds-alert` for a confirmation |
 | Tabs (Píldora) | `ds-tabs`, floating at the bottom |
+| Not in Figma | `ds-tile`, `ds-dock`, `ds-screen` and `ds-disclosure`, made with its variables, and the icons `grid`, `list` and `more` |
 | Project row | `ds-item`: line, title in Fraunces and detail in Geist Mono |
 
 What differs from Figma, on purpose:

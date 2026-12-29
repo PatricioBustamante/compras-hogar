@@ -60,13 +60,13 @@ If a change touches both sides, keep the server compatible with the previous int
 
 ## Use
 
-- **To buy** groups products by priority. The rooms at the top filter the list.
-- Tap a product to compare prices. Each store shows the full cost: price per unit × quantity + shipping. Prices older than 30 days are flagged, and one tap confirms they have not changed.
-- Tap its circle to mark it as bought, which can be undone. **Add payment** records the total paid and the date. Until then, the totals use the best cost.
+- **One screen.** What is left to buy, grouped by room; under it, what was bought, the latest first; and at the end, ideas for each room. The rooms at the top filter everything.
+- **Tap a product once it is bought.** Tap it again under **Bought** to bring it back. Both can be undone. **Add payment** records the total paid and the date. Until then, the totals use the best cost.
+- **Press and hold a product, or tap its three dots,** to compare prices and change its quantity or priority. Each store shows the full cost: price per unit × quantity + shipping. Prices older than 30 days are flagged, and one tap confirms they have not changed.
+- **What do you need?** adds and searches. Type a name and press Enter, or tap an idea. "2 chairs" adds two. It stays open to add several in a row. A new product goes to the chosen room, or to the one that suits it.
+- The button at the top right changes between tiles and a list with checkboxes. Each device remembers its own.
 - The budget card, also in Settings, sets a total and an amount per room. If the total is empty, the sum of the rooms is used.
 - **Edit**, at the end of the rooms or in Settings, adds, renames and deletes rooms. Products follow a renamed room, and a deleted room asks where to move its products.
-- The magnifying glass searches the whole list, and **+** adds a product.
-- **Bought** groups products by room.
 - The gear opens **Settings**: language (Automatic, Español, English) and appearance (Automatic, Light, Dark), and the account: invitations, password and sign out. The choice is stored with the account, so it follows the person to other devices.
 
 ## Spreadsheet

@@ -37,20 +37,32 @@ const ICONS = {
   shelf: '<path d="M4 3v18M20 3v18M4 8h16M4 14h16M4 20h16M7 8V4.500M9.5 8V5M16 14v-3h-3v3"/>',
   printer: '<path d="M7 8V3h10v5M4 8h16v9h-3M7 17H4V8M7 14h10v7H7z"/>',
   vacuum: '<circle cx="8" cy="17" r="4"/><path d="M8 13V9a4 4 0 0 1 8 0l3 10M16 21h6l-3-2z"/>',
-  iron: '<path d="M3 18c0-5 4-8 9-8h6l3 8zM9 10V6h9M18 6v4"/>'
+  iron: '<path d="M3 18c0-5 4-8 9-8h6l3 8zM9 10V6h9M18 6v4"/>',
+  kettle: '<path d="M7 9h9l2 11H5zM9 9V6h5v3M16 10c4-1 5 3 2 6M7 11L3 9M10 6V4h3v2"/>',
+  blender: '<path d="M7 3h10l-1.5 11h-7zM8.5 14L7 21h10l-1.5-7M17 5h3v5h-3.500M12 17.500v.01"/>',
+  toaster: '<path d="M4 9a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v9H4zM8 6V3h8v3M6 18v2M18 18v2M17 10v4"/>',
+  fan: '<circle cx="12" cy="9" r="7"/><circle cx="12" cy="9" r="1.500"/><path d="M12 7.500V3.500M13.300 9.800l3.500 2M10.700 9.800l-3.500 2M12 16v5M8 21h8"/>',
+  broom: '<path d="M12 2v10M8 12h8l2 9H6zM10 17v4M14 17v4"/>',
+  basket: '<path d="M3 9h18l-2 11H5zM7 9l3-6M17 9l-3-6M9 13v4M12 13v4M15 13v4"/>',
+  'drying-rack': '<path d="M3 5h18M4 5l14 16M20 5L6 21M7.500 9h9M9 5v3M15 5v3"/>',
+  hanger: '<path d="M9.500 6a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .7-1 1.700L2.500 17c-.8.7-.4 2 .7 2h17.600c1.100 0 1.500-1.300.7-2L12 10"/>',
+  router: '<path d="M3 13h18v7H3zM7 13V5M17 13V5M7 16.500v.01M10 16.500v.01M14 16.500h4"/>',
+  socket: '<path d="M4 4h16v16H4zM9 9v3M15 9v3M10 16h4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+  'cutting-board': '<path d="M4 7h16v13H4zM9 7V3h6v4M12 5v.01M8 11v5"/>'
 };
 
 const KEYWORDS = {
   sofa: { es: 'sofa sillon futon', en: 'sofa couch armchair futon' },
   lamp: { es: 'lampara luz ampolleta', en: 'lamp light bulb' },
-  table: { es: 'mesa comedor', en: 'table' },
+  table: { es: 'mesa mueble', en: 'table cabinet' },
   chair: { es: 'silla piso', en: 'chair stool' },
   rug: { es: 'alfombra', en: 'rug carpet mat' },
   curtain: { es: 'cortina roller', en: 'curtain blind' },
   tv: { es: 'tele tv monitor', en: 'tv television monitor' },
   picture: { es: 'cuadro', en: 'picture painting frame poster' },
   plant: { es: 'planta macetero', en: 'plant planter' },
-  bed: { es: 'cama colchon sabana plumon cubrecama', en: 'bed mattress sheet duvet comforter blanket' },
+  bed: { es: 'cama colchon sabana plumon cubrecama frazada', en: 'bed mattress sheet duvet comforter blanket' },
   pillow: { es: 'almohada cojin', en: 'pillow cushion' },
   nightstand: { es: 'velador comoda cajonera', en: 'nightstand dresser drawer' },
   wardrobe: { es: 'ropero closet armario', en: 'wardrobe closet' },
@@ -61,10 +73,10 @@ const KEYWORDS = {
   fridge: { es: 'refrigerador freezer', en: 'fridge refrigerator freezer' },
   microwave: { es: 'microondas', en: 'microwave' },
   pot: { es: 'olla sarten', en: 'pot pan' },
-  'coffee-maker': { es: 'cafetera hervidor', en: 'coffee kettle' },
+  'coffee-maker': { es: 'cafetera', en: 'coffee' },
   plates: { es: 'plato vajilla loza', en: 'plate dish dinnerware bowl' },
-  glass: { es: 'vaso copa', en: 'glass cup mug' },
-  cutlery: { es: 'cubierto cuchillo', en: 'cutlery knife fork spoon' },
+  glass: { es: 'vaso copa taza', en: 'glass cup mug' },
+  cutlery: { es: 'cubierto cuchillo', en: 'cutlery knife knive fork spoon' },
   oven: { es: 'horno cocina encimera', en: 'oven stove cooktop' },
   washer: { es: 'lavadora secadora', en: 'washer dryer' },
   desk: { es: 'escritorio', en: 'desk' },
@@ -72,7 +84,19 @@ const KEYWORDS = {
   shelf: { es: 'repisa estante librero', en: 'shelf bookcase bookshelf shelves' },
   printer: { es: 'impresora', en: 'printer' },
   vacuum: { es: 'aspiradora', en: 'vacuum' },
-  iron: { es: 'plancha', en: 'iron' }
+  iron: { es: 'plancha', en: 'iron' },
+  kettle: { es: 'hervidor tetera', en: 'kettle teapot' },
+  blender: { es: 'licuadora batidora juguera minipimer', en: 'blender mixer' },
+  toaster: { es: 'tostador tostadora freidora', en: 'toaster fryer' },
+  fan: { es: 'ventilador estufa calefactor', en: 'fan heater' },
+  broom: { es: 'escoba trapero mopa pala', en: 'broom mop dustpan' },
+  basket: { es: 'canasto caja organizador', en: 'basket hamper box organizer' },
+  'drying-rack': { es: 'tendedero', en: 'drying' },
+  hanger: { es: 'perchero colgador gancho', en: 'hanger hook coat' },
+  router: { es: 'router wifi modem', en: 'router modem wifi' },
+  socket: { es: 'alargador enchufe zapatilla', en: 'extension outlet socket' },
+  clock: { es: 'reloj despertador', en: 'clock alarm' },
+  'cutting-board': { es: 'tabla', en: 'cutting board' }
 };
 
 const IDEAS = {
@@ -86,7 +110,15 @@ const IDEAS = {
     { es: 'Cojines', en: 'Cushions' },
     { es: 'Cuadro', en: 'Picture' },
     { es: 'Planta', en: 'Plant' },
-    { es: 'Librero', en: 'Bookcase' }
+    { es: 'Librero', en: 'Bookcase' },
+    { es: 'Mesa de comedor', en: 'Dining table' },
+    { es: 'Sillas de comedor', en: 'Dining chairs' },
+    { es: 'Mueble de TV', en: 'TV cabinet' },
+    { es: 'Perchero', en: 'Coat rack' },
+    { es: 'Espejo', en: 'Mirror' },
+    { es: 'Reloj de pared', en: 'Wall clock' },
+    { es: 'Ventilador', en: 'Fan' },
+    { es: 'Router wifi', en: 'Wifi router' }
   ],
   bedroom: [
     { es: 'Cama', en: 'Bed' },
@@ -98,7 +130,13 @@ const IDEAS = {
     { es: 'Cómoda', en: 'Dresser' },
     { es: 'Ropero', en: 'Wardrobe' },
     { es: 'Lámpara de velador', en: 'Bedside lamp' },
-    { es: 'Cortinas', en: 'Curtains' }
+    { es: 'Cortinas', en: 'Curtains' },
+    { es: 'Frazada', en: 'Blanket' },
+    { es: 'Espejo', en: 'Mirror' },
+    { es: 'Colgadores', en: 'Hangers' },
+    { es: 'Alfombra', en: 'Rug' },
+    { es: 'Despertador', en: 'Alarm clock' },
+    { es: 'Estufa', en: 'Heater' }
   ],
   bathroom: [
     { es: 'Toallas', en: 'Towels' },
@@ -106,13 +144,16 @@ const IDEAS = {
     { es: 'Cortina de ducha', en: 'Shower curtain' },
     { es: 'Basurero', en: 'Bin' },
     { es: 'Repisa', en: 'Shelf' },
-    { es: 'Alfombra de baño', en: 'Bath mat' }
+    { es: 'Alfombra de baño', en: 'Bath mat' },
+    { es: 'Ducha', en: 'Shower head' },
+    { es: 'Canasto de ropa', en: 'Laundry basket' },
+    { es: 'Ganchos', en: 'Hooks' },
+    { es: 'Organizador', en: 'Organizer' }
   ],
   kitchen: [
     { es: 'Refrigerador', en: 'Fridge' },
     { es: 'Microondas', en: 'Microwave' },
     { es: 'Horno', en: 'Oven' },
-    { es: 'Lavadora', en: 'Washer' },
     { es: 'Ollas', en: 'Pots' },
     { es: 'Sartén', en: 'Pan' },
     { es: 'Hervidor', en: 'Kettle' },
@@ -120,7 +161,15 @@ const IDEAS = {
     { es: 'Platos', en: 'Plates' },
     { es: 'Vasos', en: 'Glasses' },
     { es: 'Cubiertos', en: 'Cutlery' },
-    { es: 'Basurero', en: 'Bin' }
+    { es: 'Basurero', en: 'Bin' },
+    { es: 'Tostador', en: 'Toaster' },
+    { es: 'Licuadora', en: 'Blender' },
+    { es: 'Cuchillos', en: 'Knives' },
+    { es: 'Tabla de cortar', en: 'Cutting board' },
+    { es: 'Tazas', en: 'Mugs' },
+    { es: 'Copas', en: 'Wine glasses' },
+    { es: 'Freidora de aire', en: 'Air fryer' },
+    { es: 'Organizador', en: 'Organizer' }
   ],
   office: [
     { es: 'Escritorio', en: 'Desk' },
@@ -130,7 +179,20 @@ const IDEAS = {
     { es: 'Impresora', en: 'Printer' },
     { es: 'Lámpara de escritorio', en: 'Desk lamp' },
     { es: 'Estante', en: 'Shelf' },
-    { es: 'Papelero', en: 'Wastebasket' }
+    { es: 'Papelero', en: 'Wastebasket' },
+    { es: 'Alargador', en: 'Extension cord' },
+    { es: 'Organizador', en: 'Organizer' },
+    { es: 'Reloj', en: 'Clock' }
+  ],
+  laundry: [
+    { es: 'Lavadora', en: 'Washer' },
+    { es: 'Secadora', en: 'Dryer' },
+    { es: 'Aspiradora', en: 'Vacuum' },
+    { es: 'Plancha', en: 'Iron' },
+    { es: 'Tendedero', en: 'Drying rack' },
+    { es: 'Escoba', en: 'Broom' },
+    { es: 'Trapero', en: 'Mop' },
+    { es: 'Canasto de ropa', en: 'Laundry basket' }
   ]
 };
 
@@ -141,9 +203,9 @@ const ROOM_TYPES = {
   bathroom: { icon: 'shower', names: ['bano', 'banos', 'bathroom', 'bathrooms'] },
   kitchen: { icon: 'pot', names: ['cocina', 'kitchen'] },
   office: { icon: 'desk', names: ['oficina', 'escritorio', 'estudio', 'office', 'study'] },
+  laundry: { icon: 'washer', names: ['logia', 'lavanderia', 'laundry'] },
   // These types have an icon but no ideas yet.
   dining: { icon: 'table', names: ['comedor', 'dining'] },
-  laundry: { icon: 'washer', names: ['logia', 'lavanderia', 'laundry'] },
   outdoors: { icon: 'plant', names: ['terraza', 'balcon', 'patio', 'jardin', 'terrace', 'balcony', 'garden'] },
   storage: { icon: 'shelf', names: ['bodega', 'despensa', 'storage', 'pantry'] },
   closet: { icon: 'wardrobe', names: ['closet', 'vestidor'] },

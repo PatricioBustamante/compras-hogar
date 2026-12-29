@@ -35,7 +35,8 @@ const PRIORITIES = ['high', 'medium', 'low'];
 const NUMBER_FORMAT = { es: 'es-CL', en: 'en-US' };
 let data = { rooms: [], products: [], budget: { total: null, rooms: [] } };
 let loadState = 'loading'; // 'loading', 'ready' or 'failed'
-let view = 'pending'; // 'pending', 'bought' or 'search'
+let layout = storage.get('layout') === 'list' ? 'list' : 'tiles'; // a choice of this device
+let allBought = false; // whether every bought product shows, or only the latest
 let activeRoom = '';
 let editing = null;
 let session = storage.get('session'); // proves to the server who is asking; null when signed out
@@ -82,10 +83,51 @@ async function server(name, ...args) {
 // One change at a time and in order, so a slow one never overwrites the next.
 let lastSave = Promise.resolve();
 
+// A product shows before the server gives it an id. Until then it has a temporary one, and this knows the real one.
+const realIds = new Map();
+const knownIds = new Set();
+const realId = id => realIds.get(id) ?? id;
+const withRealId = value => typeof value === 'string' ? realId(value) : value?.id ? { ...value, id: realId(value.id) } : value;
+/** The product as it is now: an answer of the server replaces every product. */
+const current = p => data.products.find(x => x.id === p.id || x.id === realId(p.id)) || p;
+
 function save(name, ...args) {
-  const call = lastSave.then(() => server(name, ...args));
+  const call = lastSave.then(() => name === 'addProduct' ? sendNew(args[0]) : server(name, ...args.map(withRealId)));
   lastSave = call.catch(() => {});
   return call;
+}
+
+/** Saves a new product and finds out its id: the one in the answer that was not there before. */
+async function sendNew(p) {
+  const newData = await server('saveProduct', { ...p, id: '' });
+  const saved = newData.products.filter(x => !knownIds.has(x.id) && x.name === p.name).pop();
+  newData.products.forEach(x => knownIds.add(x.id));
+  if (saved) realIds.set(p.id, saved.id);
+  return newData;
+}
+
+let lastChange = 0;
+
+/** Shows a change right away and saves it in the background. Only the last answer is used: earlier ones do not have the later changes. */
+async function change(apply, name, ...args) {
+  const number = ++lastChange;
+  ['error', 'adder-error', 'detail-error'].forEach(id => showError(id));
+  apply();
+  try {
+    const newData = await save(name, ...args);
+    if (number === lastChange) receive(newData);
+    return newData;
+  } catch (e) {
+    $('toast').hidden = true;
+    try {
+      const newData = await save('getData');
+      if (number === lastChange) receive(newData);
+    } catch (_) { /* the first error is the one shown */ }
+    if (!session) return; // the access screen already says why
+    const place = $('detail').open ? 'detail-error' : $('adder').open ? 'adder-error' : 'error';
+    showError(place, e);
+    $(place).scrollIntoView({ block: 'center' });
+  }
 }
 
 /** Turns an error code such as "sheetMissing|Productos" into a sentence. Other errors are shown as they come. */
@@ -103,6 +145,7 @@ function showError(id, error) {
 
 function receive(newData) {
   data = newData;
+  data.products.forEach(p => knownIds.add(p.id));
   loadState = 'ready';
   if (activeRoom && !rooms().includes(activeRoom)) activeRoom = '';
   $('add').disabled = $('settings-rooms').disabled = $('settings-budget').disabled = false;
@@ -142,20 +185,54 @@ const isOld = o => o.price !== null && Boolean(o.updated) && (toDate(today()) - 
 
 // ---------- List ----------
 
+let drawn; // what the list shows now
+
 function render() {
-  const searching = view === 'search', ready = loadState === 'ready';
-  const inView = data.products.filter(p => p.status === view).sort(byPriority);
-  const chosen = inView.filter(p => activeRoom === '' || p.room === activeRoom);
-  $('title').textContent = $('small-title').textContent = t({ pending: 'toBuy', bought: 'bought', search: 'search' }[view]);
-  $('search-form').hidden = !searching;
-  $('rooms').hidden = searching || !ready;
-  $('total-block').hidden = searching;
-  $('budget').hidden = searching || !ready;
-  document.querySelectorAll('[data-view]').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  renderTotal(chosen);
+  // Drawing again would interrupt a tap that is under way, so it only happens if something visible changed.
+  const state = JSON.stringify([language, loadState, activeRoom, layout, allBought, data], (key, value) => key === 'id' || key === 'updated' ? undefined : value);
+  if (state !== drawn) {
+    drawn = state;
+    drawList();
+  }
+  if ($('adder').open) renderResults();
+}
+
+/** Replaces the content of a box. Whoever uses a keyboard stays in the same place. */
+function draw(box, parts) {
+  const position = [...box.querySelectorAll('button, input, summary')].indexOf(document.activeElement);
+  box.replaceChildren(...parts.filter(Boolean));
+  if (position < 0) return;
+  const controls = box.querySelectorAll('button, input, summary');
+  controls[Math.min(position, controls.length - 1)]?.focus({ preventScroll: true });
+}
+
+function drawList() {
+  const ready = loadState === 'ready';
+  const inRoom = data.products.filter(p => activeRoom === '' || p.room === activeRoom);
+  const pending = inRoom.filter(p => p.status === 'pending').sort(byPriority);
+  $('title').textContent = $('small-title').textContent = t('toBuy');
+  $('rooms').hidden = $('budget').hidden = !ready;
+  $('layout').innerHTML = layout === 'tiles' ? '{{icon:list}}' : '{{icon:grid}}';
+  $('layout').setAttribute('aria-label', t(layout === 'tiles' ? 'showAsList' : 'showAsTiles'));
+  renderTotal(pending);
   if (ready) renderRooms();
   if (ready) renderBudget();
-  $('list').replaceChildren(...(loadState === 'loading' ? [loadingRows()] : !ready ? [] : searching ? results($('search').value.trim()) : groups(chosen)).filter(Boolean));
+  draw($('list'), loadState === 'loading' ? [loadingRows()] : !ready ? [] : [
+    pending.length ? hint() : message(t('emptyToBuy', activeRoom), t('emptyToBuyHint')),
+    ...rooms().map(room => group(roomName(room), pending.filter(p => p.room === room), room)),
+    boughtGroup(inRoom.filter(p => p.status === 'bought')),
+    catalogSection(!pending.length)
+  ]);
+}
+
+/** Tapping a tile is quick, but nothing on the screen says what it does. This does, until it is dismissed. */
+function hint() {
+  if (layout !== 'tiles' || storage.get('hint')) return null;
+  const box = create('div', 'hint'), close = create('button', 'ds-link', t('understood'));
+  close.type = 'button';
+  close.onclick = () => { storage.set('hint', 'seen'); box.remove(); };
+  box.append(create('p', '', t('hint')), close);
+  return box;
 }
 
 /** The shape of the list while it loads. The text above says so in words. */
@@ -172,11 +249,10 @@ function loadingRows() {
 
 function renderTotal(products) {
   const ready = loadState === 'ready';
-  $('total-title').textContent = t(view === 'bought' ? 'totalBought' : 'totalToBuy', activeRoom);
+  $('total-title').textContent = t('totalToBuy', activeRoom);
   $('total').textContent = ready ? money(sum(products)) : '$–';
-  $('summary').textContent = ready ? (view === 'bought'
-    ? t('summaryBought', products.length, products.filter(p => p.paid === null).length)
-    : t('summary', products.length, products.filter(p => bestCost(p) === null).length))
+  $('summary').textContent = ready
+    ? t('summary', products.length, products.filter(p => bestCost(p) === null).length)
     : t(loadState === 'failed' ? 'loadFailed' : 'loading');
 }
 
@@ -212,8 +288,7 @@ function renderBudget() {
   }));
   const result = !planned ? '' : rest < 0 ? t('listExceeds', money(-rest)) : t('listFits', money(rest));
   const parts = [line('ds-progress__label', activeRoom ? t('budgetOf', activeRoom) : t('budget'), money(budget)), bar,
-    line('budget__amounts', t('spent', money(spent)), left < 0 ? t('overspent', money(-left)) : t('left', money(left))),
-    line('budget__result', result, arrow)];
+    line('budget__result', left < 0 ? t('overspent', money(-left)) : result || t('spent', money(spent)), arrow)];
   box.classList.toggle('budget--over', rest < 0);
   box.replaceChildren(...parts);
 }
@@ -245,24 +320,11 @@ function renderRooms() {
 function editRoomsButton() {
   const b = create('button', 'ds-filter');
   b.type = 'button';
-b.innerHTML = '{{icon:edit}}';
+  b.innerHTML = '{{icon:edit}}';
   b.append(t('edit'));
   b.setAttribute('aria-label', t('editRooms'));
   b.onclick = openRooms;
   return b;
-}
-
-/** Products to buy are grouped by priority; bought ones, by room. */
-function groups(products) {
-  if (!products.length) return [emptyState()];
-  if (view === 'bought') return rooms().map(room => group(roomName(room), products.filter(p => p.room === room), false));
-  return PRIORITIES.map(priority => group(t('withPriority')[priority], products.filter(p => p.priority === priority), !activeRoom));
-}
-
-function emptyState() {
-  return view === 'pending'
-    ? message(t('emptyToBuy', activeRoom), t('emptyToBuyHint'))
-    : message(t('emptyBought', activeRoom), t('emptyBoughtHint'));
 }
 
 function message(title, text) {
@@ -271,28 +333,102 @@ function message(title, text) {
   return box;
 }
 
-function results(query) {
-  if (!query) return [];
-  const found = data.products.filter(p => plain(p.name).includes(plain(query))).sort(byPriority);
-  if (found.length) {
-    return [group(t('toBuy'), found.filter(p => p.status === 'pending'), true),
-      group(t('bought'), found.filter(p => p.status === 'bought'), true)];
-  }
-  const box = message(t('noResults'), t('noResultsHint', query));
-  const add = create('button', 'ds-button', t('addQuery', query));
-  add.type = 'button';
-  add.onclick = () => openEditor(null, query);
-  box.append(add);
-  return [box];
+/** Products of a room, or any other set with a title. */
+function group(title, products, room) {
+  if (!products.length) return null;
+  const section = create('section'), header = create('h2', 'ds-group-header'), type = room && roomType(room);
+  const name = create('span', 'group-name');
+  if (type) name.append(symbol(ROOM_TYPES[type].icon, room));
+  name.append(title);
+  header.append(name);
+  if (products.some(p => amountOf(p) !== null)) header.append(create('span', 'ds-group-header__detail', money(sum(products))));
+  section.append(header, layout === 'tiles' ? tiles(products.map(productTile)) : rows(products, room === undefined));
+  return section;
 }
 
-function group(title, products, withRoom) {
-  if (!products.length) return null;
-  const section = create('section'), header = create('h2', 'ds-group-header'), list = create('ul', 'ds-group');
-  header.append(create('span', '', title), create('span', 'ds-group-header__detail', money(sum(products))));
+function rows(products, withRoom) {
+  const list = create('ul', 'ds-group');
   list.append(...products.map(p => productItem(p, withRoom)));
-  section.append(header, list);
+  return list;
+}
+
+const LATEST = 6;
+
+/** Bought products stay under the list, the latest first, so one tap brings them back. */
+function boughtGroup(products) {
+  const latest = products.map((p, i) => [p, i]).sort(([a, i], [b, j]) => b.boughtOn.localeCompare(a.boughtOn) || j - i).map(([p]) => p);
+  const section = group(t('bought'), latest);
+  if (!section || products.length <= LATEST) return section;
+  if (!allBought) section.lastChild.replaceChildren(...[...section.lastChild.children].slice(0, LATEST));
+  const more = create('button', 'ds-link', allBought ? t('showFewerBought') : t('showAllBought', products.length));
+  more.type = 'button';
+  more.onclick = () => { allBought = !allBought; render(); };
+  section.append(more);
   return section;
+}
+
+// ---------- Tiles ----------
+
+function tiles(items) {
+  const list = create('ul', 'ds-tiles');
+  list.append(...items);
+  return list;
+}
+
+const LONG_PRESS = 500;
+
+/** A tile does one thing when tapped. If it has details, they open with its corner button, by holding it or with a right click. */
+function tile({ kind, name, detail, label, quantity = 1, urgent, onTap, onDetails }) {
+  const item = create('li', 'ds-tile ds-tile--' + kind), action = create('button', 'ds-tile__action');
+  action.type = 'button';
+  action.setAttribute('aria-label', label);
+  action.append(symbol(iconFor(name), name), create('span', 'ds-tile__name', name));
+  if (detail) action.append(create('span', 'ds-tile__detail', detail));
+  item.append(action);
+  if (quantity > 1) item.append(Object.assign(create('span', 'ds-tile__count', '×' + quantity), { ariaHidden: 'true' }));
+  if (urgent) action.append(create('span', 'ds-tile__flag', t('priorities').high));
+
+  let timer, held = false;
+  const stop = () => clearTimeout(timer);
+  action.onclick = () => {
+    stop();
+    if (held) held = false;
+    else onTap(item);
+  };
+  if (!onDetails) return item;
+
+  const open = () => { stop(); held = true; onDetails(); };
+  let start;
+  action.onpointerdown = e => {
+    held = false;
+    start = e;
+    if (e.pointerType !== 'mouse') timer = setTimeout(open, LONG_PRESS);
+  };
+  action.onpointermove = e => { if (start && Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 10) stop(); };
+  action.onpointerup = action.onpointercancel = action.onpointerleave = stop;
+  action.oncontextmenu = e => {
+    e.preventDefault();
+    if (!held) open();
+    if (e.pointerType === 'mouse') held = false; // a right click has no click after it
+  };
+  const more = create('button', 'ds-tile__more');
+  more.type = 'button';
+  more.innerHTML = '{{icon:more}}';
+  more.setAttribute('aria-label', t('detailsOf', name));
+  more.onclick = onDetails;
+  item.append(more);
+  return item;
+}
+
+function productTile(p) {
+  const price = amountOf(p), bought = p.status === 'bought', detail = price === null ? t('noPrice') : money(price);
+  const spoken = [withQuantity(p), detail, !bought && p.priority === 'high' && t('withPriority').high].filter(Boolean).join(', ');
+  return tile({
+    kind: bought ? 'done' : 'active', name: p.name, detail, quantity: p.quantity, urgent: !bought && p.priority === 'high',
+    label: t(bought ? 'tileBought' : 'tileToBuy', spoken),
+    onTap: item => { item.classList.add('ds-tile--leaving'); toggle(current(p)); },
+    onDetails: () => openDetail(current(p))
+  });
 }
 
 const withQuantity = p => p.name + (p.quantity > 1 ? ' × ' + p.quantity : '');
@@ -305,57 +441,190 @@ function productItem(p, withRoom) {
   text.append(create('span', 'ds-item__title', withQuantity(p)));
   if (detail) text.append(create('span', 'ds-item__detail', detail));
   open.append(text, price === null ? create('span', 'ds-item__value ds-item__value--empty', t('noPrice')) : create('span', 'ds-item__value' + (bought && p.paid === null ? ' ds-item__value--empty' : ''), money(price)));
-  open.onclick = () => openDetail(p);
+  open.onclick = () => openDetail(current(p));
 
   const checkbox = create('input', 'ds-checkbox');
   checkbox.type = 'checkbox';
   checkbox.checked = p.status === 'bought';
   checkbox.setAttribute('aria-label', t('checkboxLabel', p.name));
-  checkbox.onchange = () => toggle(p);
+  checkbox.onchange = () => toggle(current(p));
   item.append(checkbox, open);
   return item;
 }
 
 // ---------- Mark as bought ----------
 
-let lastChange = 0;
-
-// Shown right away and saved in the background.
 // Undo gives back the purchase that the product had.
-async function toggle(p, withToast = true, purchase = null) {
+function toggle(p, withToast = true, purchase = null) {
   const status = p.status === 'pending' ? 'bought' : 'pending';
-  const change = ++lastChange;
-  const current = data.products.find(x => x.id === p.id) || p;
-  const previous = { paid: current.paid, date: current.boughtOn };
+  const previous = { paid: p.paid, date: p.boughtOn };
   if (status === 'bought') purchase = { paid: purchase?.paid ?? null, date: purchase?.date || today() };
-  Object.assign(current, { status, paid: purchase?.paid ?? null, boughtOn: purchase?.date || '' });
-  const position = [...document.querySelectorAll('.ds-checkbox')].indexOf(document.activeElement);
-  // Leaves time to see the check mark before the product changes lists.
-  setTimeout(() => {
-    render();
-    const checkboxes = document.querySelectorAll('.ds-checkbox');
-    if (position >= 0 && checkboxes.length) checkboxes[Math.min(position, checkboxes.length - 1)].focus({ preventScroll: true });
-  }, position >= 0 ? 220 : 0);
-  $('toast').hidden = !withToast;
-  if (withToast) {
+  change(() => {
+    Object.assign(p, { status, paid: purchase?.paid ?? null, boughtOn: purchase?.date || '' });
+    // Leaves time to see the check mark before the product changes places.
+    setTimeout(render, withToast ? 220 : 0);
+    if ($('adder').open) {
+      const text = t(status === 'bought' ? 'nowBought' : 'nowToBuy', p.name);
+      return withToast ? announce(text, p, () => toggle(current(p), false, previous)) : announce(text);
+    }
+    $('toast').hidden = !withToast;
+    if (!withToast) return;
     $('toast-text').textContent = t(status === 'bought' ? 'nowBought' : 'nowToBuy', p.name);
     // It has actions, so it stays until it is closed or another one takes its place.
-    $('undo').onclick = () => toggle(data.products.find(x => x.id === p.id) || current, false, previous);
+    $('undo').onclick = () => toggle(current(p), false, previous);
     $('record').hidden = status !== 'bought';
     $('record').onclick = () => {
       $('toast').hidden = true;
-      openPurchase(data.products.find(x => x.id === p.id) || current);
+      openPurchase(current(p));
     };
+  }, 'setStatus', p.id, status, purchase);
+}
+
+// ---------- Add ----------
+
+/** Rooms of a type. Ideas for a place that is not in the list go to the closest one. */
+function roomsFor(type) {
+  const found = data.rooms.filter(room => roomType(room) === type);
+  if (found.length) return found;
+  return type === 'laundry' ? data.rooms.filter(room => roomType(room) === 'kitchen').slice(0, 1) : [];
+}
+
+/** Ideas for each room that are not in it yet, in either language. */
+function catalog() {
+  const owned = data.products.map(p => ({ room: p.room, name: plain(p.name) }));
+  const has = (room, idea) => owned.some(p => p.room === room && [idea.es, idea.en].some(name => p.name === plain(name) || p.name.startsWith(plain(name) + ' ')));
+  return Object.keys(IDEAS).flatMap(type => roomsFor(type).flatMap(room =>
+    IDEAS[type].filter(idea => !has(room, idea)).map(idea => ({ name: idea[language], room }))));
+}
+
+let lastRoom = ''; // where the last product was added
+
+/** The room for something typed by hand: the chosen one or, without one, that of the idea that looks like it. */
+function roomGuess(name) {
+  if (data.rooms.includes(activeRoom)) return activeRoom;
+  const icon = iconFor(name);
+  const type = icon && Object.keys(IDEAS).find(type => roomsFor(type).length && IDEAS[type].some(idea => iconFor(idea.es) === icon));
+  return type ? roomsFor(type)[0] : data.rooms.includes(lastRoom) ? lastRoom : data.rooms[0];
+}
+
+/** "2 sillas" and "sillas x2" are two of the same product. */
+function readQuery(text) {
+  const clean = text.trim().replace(/\s+/g, ' ');
+  const [, before, first] = clean.match(/^(\d{1,3}) ?[x×]? (\D.*)$/i) || [], [, second, after] = clean.match(/^(.*\D) [x×] ?(\d{1,3})$/i) || [];
+  const name = first || second || clean, quantity = Number(before || after || 1);
+  return { name: name && name[0].toUpperCase() + name.slice(1), quantity: Math.max(1, quantity) };
+}
+
+function add(name, room, quantity = 1) {
+  const p = { id: 'new-' + crypto.randomUUID(), name, room, quantity, priority: 'medium', status: 'pending', notes: '', paid: null, boughtOn: '', options: [] };
+  lastRoom = room;
+  change(() => {
+    data.products.push(p);
+    if ($('adder').open) {
+      if ($('search').value) $('search').focus(); // ready for the next one
+      $('search').value = '';
+      announce(t('nowAdded', withQuantity(p), room), p, () => removeAdded(p));
+    } else {
+      $('toast-text').textContent = t('nowAdded', withQuantity(p), room);
+      $('record').hidden = true;
+      $('undo').onclick = () => { $('toast').hidden = true; removeAdded(p); };
+      $('toast').hidden = false;
+    }
+    render();
+  }, 'addProduct', p);
+}
+
+function removeAdded(p) {
+  change(() => {
+    data.products = data.products.filter(x => x !== current(p));
+    if ($('adder').open) announce(t('addRemoved', p.name));
+    render();
+  }, 'deleteProduct', p.id);
+}
+
+/** Says what just happened in the screen to add, with what can be done about it. */
+function announce(text, p, undo) {
+  $('added-text').textContent = text;
+  $('added-actions').hidden = !p;
+  if (!p) return;
+  $('added-details').onclick = () => openDetail(current(p));
+  $('added-undo').onclick = () => { $('search').focus(); undo(); };
+}
+
+const ideaTile = (idea, detail, quantity) => tile({
+  kind: 'idea', name: idea.name, detail, quantity, label: t('tileAdd', idea.name, idea.room), onTap: () => add(idea.name, idea.room, quantity)
+});
+
+/** One closed section for each room. Which ones are open is remembered until the page closes. */
+const openSections = new Set();
+
+function catalogSection(open) {
+  const ideas = catalog().filter(idea => !activeRoom || idea.room === activeRoom);
+  if (!ideas.length) return null;
+  const section = create('section', 'catalog');
+  section.append(create('h2', 'ds-group-header', activeRoom ? t('catalogFor', activeRoom) : t('catalog')));
+  if (activeRoom) {
+    section.append(tiles(ideas.map(idea => ideaTile(idea))));
+    return section;
   }
-  try {
-    const newData = await save('setStatus', p.id, status, purchase);
-    if (change === lastChange) receive(newData);
-  } catch (e) {
-    $('toast').hidden = true;
-    try { receive(await server('getData')); } catch (_) { /* the first error is the one shown */ }
-    showError('error', e);
-    $('error').scrollIntoView({ block: 'center' });
+  const list = create('div', 'ds-group');
+  data.rooms.filter(room => ideas.some(idea => idea.room === room)).forEach((room, i) => {
+    const box = create('details', 'ds-disclosure'), title = create('summary');
+    title.append(symbol(ROOM_TYPES[roomType(room)].icon, room), room);
+    box.append(title, tiles(ideas.filter(idea => idea.room === room).map(idea => ideaTile(idea))));
+    box.open = openSections.has(room) || (open && !i && !openSections.size);
+    box.ontoggle = () => { openSections[box.open ? 'add' : 'delete'](room); };
+    list.append(box);
+  });
+  section.append(list);
+  return section;
+}
+
+/** What the text finds: first the text itself, then the list, what was bought and the ideas. */
+function matches() {
+  const { name, quantity } = readQuery($('search').value), text = plain(name);
+  if (!text) return null;
+  const starts = p => plain(p.name).startsWith(text) ? 0 : 1, order = (a, b) => starts(a) - starts(b);
+  const found = data.products.filter(p => plain(p.name).includes(text)).sort(order);
+  const ideas = catalog().filter(idea => plain(idea.name).includes(text) && (!activeRoom || idea.room === activeRoom)).sort(order);
+  const same = x => plain(x.name) === text;
+  return { name, quantity, found, ideas, own: !found.some(p => same(p) && p.status === 'pending') && !ideas.some(same) };
+}
+
+function renderResults() {
+  const m = matches();
+  if (!m) {
+    const ideas = catalog(), sections = data.rooms.filter(room => (!activeRoom || room === activeRoom) && ideas.some(idea => idea.room === room));
+    return draw($('results'), sections.length ? sections.map(room => {
+      const section = create('section');
+      section.append(create('h2', 'ds-group-header', t('catalogFor', room)), tiles(ideas.filter(idea => idea.room === room).map(idea => ideaTile(idea))));
+      return section;
+    }) : [create('p', 'ds-help', t('noIdeas'))]);
   }
+  const own = m.own ? [ideaTile({ name: m.name, room: roomGuess(m.name) }, roomGuess(m.name), m.quantity)] : [];
+  draw($('results'), [tiles([...own, ...m.ideas.map(idea => ideaTile(idea, idea.room, m.quantity)), ...m.found.map(p => p.status === 'bought' ? productTile(p) : tile({
+    kind: 'active', name: p.name, detail: t('inList'), quantity: p.quantity, label: t('tileInList', p.name), onTap: () => openDetail(current(p))
+  }))])]);
+}
+
+/** Enter adds what was typed, or opens it if it is already in the list. */
+function sendQuery() {
+  const m = matches();
+  if (!m) return;
+  const same = x => plain(x.name) === plain(m.name), listed = m.found.find(p => same(p) && p.status === 'pending');
+  if (listed) return openDetail(listed);
+  const idea = m.ideas.find(same) || { name: m.name, room: roomGuess(m.name) };
+  add(idea.name, idea.room, m.quantity);
+}
+
+function openAdder() {
+  $('toast').hidden = true;
+  $('search').value = '';
+  announce('');
+  showError('adder-error');
+  $('adder').showModal();
+  renderResults();
+  $('search').focus();
 }
 
 // ---------- Detail with the price comparison ----------
@@ -385,11 +654,56 @@ function priceRow(o, p, best, compare) {
   return item;
 }
 
-function openDetail(p) {
-  const options = sorted(p), best = bestCost(p);
-  const about = create('div', 'about'), list = create('ul', 'ds-group');
-  $('detail-name').textContent = withQuantity(p);
-  about.append(symbol(iconFor(p.name), p.name), create('p', '', roomName(p.room) + ' · ' + t('withPriority')[p.priority]));
+/** Quantity and priority are saved as soon as they change. */
+function quickSettings(p) {
+  const box = create('div', 'ds-fields'), stepper = create('div', 'stepper'), amount = create('output', 'stepper__value', p.quantity);
+  const quantity = create('div', 'quick'), label = create('span', 'quick__label', t('quantity'));
+  let timer;
+  const store = apply => {
+    apply(current(p));
+    lastChange++; // an answer on its way does not have this yet
+    clearTimeout(timer);
+    // Several taps in a row are one change.
+    timer = setTimeout(() => change(() => {}, 'saveProduct', { ...current(p) }), 600);
+    render();
+  };
+  const step = (icon, text, by) => {
+    const b = create('button', 'ds-icon-button');
+    b.type = 'button';
+    b.innerHTML = icon;
+    b.setAttribute('aria-label', t(text));
+    b.onclick = () => {
+      store(x => { x.quantity = Math.min(999, Math.max(1, x.quantity + by)); });
+      const now = current(p);
+      amount.textContent = now.quantity;
+      $('detail-name').textContent = withQuantity(now);
+      $('detail-prices').replaceWith(priceList(now));
+    };
+    return b;
+  };
+  stepper.append(step('{{icon:remove}}', 'less', -1), amount, step('{{icon:add}}', 'more', 1));
+  quantity.append(label, stepper);
+  const priority = create('div', 'quick'), choices = create('div', 'ds-filters quick__choices');
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', t('priority'));
+  choices.append(...PRIORITIES.map(value => {
+    const b = create('button', 'ds-filter', t('priorities')[value]);
+    b.type = 'button';
+    b.setAttribute('aria-pressed', p.priority === value);
+    b.onclick = () => {
+      store(x => { x.priority = value; });
+      [...choices.children].forEach(x => x.setAttribute('aria-pressed', x === b));
+    };
+    return b;
+  }));
+  priority.append(create('span', 'quick__label', t('priority')), choices);
+  box.append(quantity, priority);
+  return box;
+}
+
+function priceList(p) {
+  const options = sorted(p), best = bestCost(p), list = create('ul', 'ds-group');
+  list.id = 'detail-prices';
   if (options.length) {
     const compare = options.filter(o => o.price !== null).length > 1;
     list.append(...options.map(o => priceRow(o, p, best, compare)));
@@ -397,7 +711,14 @@ function openDetail(p) {
   } else {
     list.append(create('li', 'ds-row', t('noPricesYet')));
   }
-  const parts = [about, ...(p.status === 'bought' ? purchaseSection(p) : []), create('h3', 'ds-group-header', t('prices')), list];
+  return list;
+}
+
+function openDetail(p) {
+  const about = create('div', 'about');
+  $('detail-name').textContent = withQuantity(p);
+  about.append(symbol(iconFor(p.name), p.name), create('p', '', roomName(p.room)));
+  const parts = [about, ...(p.status === 'bought' ? purchaseSection(p) : [quickSettings(p)]), create('h3', 'ds-group-header', t('prices')), priceList(p)];
   if (p.notes) {
     const box = create('div', 'ds-group');
     box.append(create('p', 'ds-row ds-row--prose', p.notes));
@@ -407,8 +728,8 @@ function openDetail(p) {
 
   showError('detail-error');
   $('buy').textContent = t(p.status === 'bought' ? 'moveBack' : 'markBought');
-  $('buy').onclick = () => { $('detail').close(); toggle(p); };
-  $('edit').onclick = () => { $('detail').close(); openEditor(p); };
+  $('buy').onclick = () => { $('detail').close(); $('adder').close(); toggle(current(p)); };
+  $('edit').onclick = () => { $('detail').close(); openEditor(current(p)); };
   if (!$('detail').open) $('detail').showModal();
   $('detail-body').parentElement.scrollTop = 0;
 }
@@ -443,7 +764,7 @@ function purchaseSection(p) {
   };
   const edit = create('button', 'ds-row', t(p.paid === null ? 'recordPayment' : 'editPurchase'));
   edit.type = 'button';
-  edit.onclick = () => { $('detail').close(); openPurchase(p); };
+  edit.onclick = () => { $('detail').close(); openPurchase(current(p)); };
   box.append(row(t('totalPaid'), p.paid !== null && money(p.paid)), row(t('purchaseDate'), p.boughtOn && shortDate(p.boughtOn)), edit);
   return [create('h3', 'ds-group-header', t('purchase')), box];
 }
@@ -541,11 +862,7 @@ function addOption(o = { id: '', store: '', price: null, link: '', shipping: nul
   return box;
 }
 
-/** Ideas for the chosen room that are not in it yet, in either language. */
-function suggestions(room) {
-  const owned = data.products.filter(p => p.room === room).map(p => plain(p.name));
-  return (IDEAS[roomType(room)] || []).filter(idea => !owned.includes(plain(idea.es)) && !owned.includes(plain(idea.en))).map(idea => idea[language]);
-}
+const suggestions = room => catalog().filter(idea => idea.room === room).map(idea => idea.name);
 
 function renderIdeas() {
   const text = plain($('name').value);
@@ -631,10 +948,10 @@ async function submit(name, getArgument) {
   buttons.forEach(b => b.disabled = true);
   $('save').textContent = t('saving');
   try {
-    receive(await save(name, getArgument()));
+    const newData = await save(name, getArgument());
+    lastChange++; // an earlier answer still on its way is older than this one
+    receive(newData);
     $('editor').close();
-    if (view === 'search') $('search').value = '';
-    render();
   } catch (e) {
     showError('form-error', e);
     $('form-error').scrollIntoView({ block: 'center' });
@@ -792,7 +1109,7 @@ let creating = false; // whether the access screen creates an account or signs i
 function showAccess(withInvitation, error) {
   creating = withInvitation;
   const signedOut = !session;
-  ['bar', 'content', 'tabs'].forEach(id => { $(id).hidden = signedOut; });
+  ['bar', 'content', 'dock'].forEach(id => { $(id).hidden = signedOut; });
   $('access').hidden = !signedOut;
   if (!signedOut) return;
   $('toast').hidden = true;
@@ -823,7 +1140,6 @@ function endSession(error) {
   storage.set('session', null);
   data = { rooms: [], products: [], budget: { total: null, rooms: [] } };
   loadState = 'loading';
-  view = 'pending';
   activeRoom = '';
   lastChange++;
   $('search').value = '';
@@ -937,7 +1253,15 @@ $('name').oninput = $('room').onchange = renderIdeas;
 $('add-store').onclick = () => addOption().querySelector('.option-store').focus();
 $('close-toast').onclick = () => { $('toast').hidden = true; };
 $('close-detail').onclick = () => $('detail').close();
-$('add').onclick = () => openEditor(null, view === 'search' ? $('search').value.trim() : '');
+$('add').onclick = openAdder;
+$('close-adder').onclick = () => $('adder').close();
+$('adder-form').onsubmit = e => { e.preventDefault(); sendQuery(); };
+$('search').oninput = () => { announce(''); renderResults(); };
+$('layout').onclick = () => {
+  layout = layout === 'tiles' ? 'list' : 'tiles';
+  storage.set('layout', layout);
+  render();
+};
 $('open-settings').onclick = openSettings;
 $('settings-rooms').onclick = () => { $('settings').close(); openRooms(); };
 $('cancel-rooms').onclick = () => $('rooms-editor').close();
@@ -977,15 +1301,6 @@ $('password-form').onsubmit = e => {
 $('settings-invite').onclick = () => { $('settings').close(); openInvite(); };
 $('close-invite').onclick = () => $('invite').close();
 $('copy-invite').onclick = copyInvite;
-document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
-  view = b.dataset.view;
-  $('toast').hidden = true;
-  render();
-  scrollTo(0, 0);
-  if (view === 'search') $('search').focus();
-});
-$('search').oninput = render;
-$('search-form').onsubmit = e => { e.preventDefault(); $('search').blur(); };
 new IntersectionObserver(([title]) => $('bar').classList.toggle('ds-bar--compact', !title.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe($('title'));
 renderText();
 const invitation = new URLSearchParams(location.search).get('invitation') || '';

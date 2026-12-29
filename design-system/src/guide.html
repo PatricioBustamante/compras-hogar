@@ -35,9 +35,9 @@
   .piece summary { min-height: var(--ds-tap-target); padding: 10px 0; cursor: pointer; }
   /* Floating pieces stay in place inside the guide */
   .sample { --ds-gutter: var(--ds-space-2); display: flow-root; }
-  .sample > :is(.ds-tabs, .ds-toast, .ds-alert, .ds-bar) { position: static; margin: 0; }
+  .sample > :is(.ds-tabs, .ds-dock, .ds-toast, .ds-alert, .ds-bar) { position: static; margin: 0; }
   .sample > .ds-tabs { padding: 0; }
-  .sample > .ds-tabs::before, .sample > .ds-bar::before { content: none; }
+  .sample > .ds-tabs::before, .sample > .ds-dock::before, .sample > .ds-bar::before { content: none; }
   .sample > .ds-alert { display: block; }
   .sample > .ds-sheet { display: flex; flex-direction: column; position: static; width: 100%; margin: 0; animation: none; }
   .sample > .ds-group-header { margin-top: 0; }
@@ -147,6 +147,16 @@
   </div>
   <button class="ds-tab ds-tab--single" type="button" aria-label="Search">${icon('search')}</button>
 </nav>` },
+    { name: 'Tiles', use: 'Many short items with a drawing, when one tap does the main action. Kinds: active, done and idea.', avoid: 'Long texts or comparing amounts: use a list.', access: 'Say in the aria-label what the tap does. Holding is only a shortcut: always include the corner button.', html:
+`<ul class="ds-tiles">
+  <li class="ds-tile ds-tile--active"><button class="ds-tile__action" type="button" aria-label="First item. Mark as done"><span class="ds-symbol">F</span><span class="ds-tile__name">First item</span><span class="ds-tile__detail">Detail</span></button><button class="ds-tile__more" type="button" aria-label="Details of First item">${icon('more')}</button></li>
+  <li class="ds-tile ds-tile--done"><button class="ds-tile__action" type="button" aria-label="Second item. Bring back"><span class="ds-symbol">S</span><span class="ds-tile__name">Second item</span><span class="ds-tile__detail">Done</span></button></li>
+  <li class="ds-tile ds-tile--idea"><button class="ds-tile__action" type="button" aria-label="Add Third item"><span class="ds-symbol">T</span><span class="ds-tile__name">Third item</span></button></li>
+</ul>` },
+    { name: 'Dock', use: 'The most frequent action of the screen, such as adding. It opens a Screen (ds-screen) with the real field at the top, where the keyboard does not hide it.', avoid: 'Together with Tabs.', access: 'It is a button, not a field.', html:
+`<div class="ds-dock"><button class="ds-dock__field" type="button">${icon('add')}<span>What do you need?</span></button></div>` },
+    { name: 'Disclosure', use: 'Optional content that takes a lot of room.', avoid: 'What everyone needs to see.', access: 'Use <details> and <summary>: the browser says if it is open.', html:
+`<div class="ds-group"><details class="ds-disclosure"><summary>More ideas</summary><p>Content</p></details></div>` },
     { name: 'List with checkbox', use: 'Things to complete. The checkbox changes the state and the rest of the row opens the detail.', avoid: 'When the row has a single action: use Row.', access: 'Give the checkbox an aria-label with the item name.', html:
 `<h2 class="ds-group-header"><span>Group</span><span class="ds-group-header__detail">2 of 3</span></h2>
 <ul class="ds-group">

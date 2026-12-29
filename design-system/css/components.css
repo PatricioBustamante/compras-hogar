@@ -122,6 +122,48 @@
 .ds-tab.ds-tab--single { width: 58px; min-height: 58px; padding: 0; border: 1px solid var(--ds-color-line-strong); background: var(--ds-color-surface-overlay); color: var(--ds-color-ink); }
 .ds-tab.ds-tab--single[aria-current] { background: var(--ds-color-bg-inverted); color: var(--ds-color-ink-inverted); }
 
+/* Tile: one tap does its action. Details open with the button in the corner */
+.ds-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr)); gap: var(--ds-space-1); }
+.ds-tile { position: relative; display: grid; min-width: 0; }
+.ds-tile__action { display: flex; flex-direction: column; align-items: center; min-width: 0; min-height: 124px; padding: 28px var(--ds-space-h) var(--ds-space-1h); border: 1px solid var(--ds-color-line-strong); border-radius: var(--ds-radius-md); background: var(--ds-color-surface-raised); text-align: center; touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.ds-tile .ds-symbol { width: 36px; height: 36px; margin-bottom: var(--ds-space-1); font-family: var(--ds-font-display); font-size: var(--ds-text-xl); line-height: 1; }
+.ds-tile .ds-symbol svg { stroke-width: 1.4; }
+.ds-tile__name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; overflow: hidden; overflow-wrap: anywhere; font-size: var(--ds-text-sm); font-weight: var(--ds-weight-medium); line-height: 1.25; }
+.ds-tile__detail { max-width: 100%; margin-top: var(--ds-space-h); color: var(--ds-color-ink-mute); font-family: var(--ds-font-mono); font-size: var(--ds-text-2xs); line-height: 1.3; overflow-wrap: anywhere; }
+.ds-tile__flag { margin-top: var(--ds-space-h); color: var(--ds-color-danger-text); font-family: var(--ds-font-mono); font-size: var(--ds-text-2xs); line-height: 1.3; letter-spacing: .05em; text-transform: uppercase; }
+.ds-tile__count { position: absolute; top: var(--ds-space-1); left: var(--ds-space-1); padding: 2px 6px; border-radius: var(--ds-radius-sm); background: var(--ds-color-bg-inverted); color: var(--ds-color-ink-inverted); font-family: var(--ds-font-mono); font-size: var(--ds-text-2xs); line-height: 1.3; pointer-events: none; }
+.ds-tile__more { position: absolute; top: 0; right: 0; display: grid; place-items: center; width: var(--ds-tap-target); height: var(--ds-tap-target); padding: 0; border: 0; border-radius: var(--ds-radius-md); background: none; color: var(--ds-color-ink-soft); }
+.ds-tile--done .ds-tile__action { border-color: transparent; background: var(--ds-color-bg-deep); color: var(--ds-color-ink-soft); }
+.ds-tile--done .ds-tile__detail { color: inherit; }
+.ds-tile--idea .ds-tile__action { border-style: dashed; border-color: var(--ds-color-line-control); background: none; padding-top: var(--ds-space-2); min-height: 108px; }
+.ds-tile--idea .ds-tile__count ~ * { margin-top: 0; }
+/* On its way to another group: its drawing turns into a check */
+.ds-tile--leaving .ds-tile__action { background: var(--ds-color-success-subtle); }
+.ds-tile--leaving .ds-symbol { background: var(--ds-color-success-text); color: transparent; -webkit-mask: icon(success) center/contain no-repeat; mask: icon(success) center/contain no-repeat; }
+.ds-tile--leaving .ds-symbol svg { visibility: hidden; }
+@media (hover: hover) { .ds-tile__action:hover { border-color: var(--ds-color-ink); border-style: solid; } .ds-tile__more:hover { color: var(--ds-color-ink); } }
+
+/* Disclosure: a row that opens what it holds */
+.ds-disclosure summary { display: flex; align-items: center; gap: var(--ds-space-1h); min-height: 56px; font-weight: var(--ds-weight-medium); cursor: pointer; list-style: none; }
+.ds-disclosure summary::-webkit-details-marker { display: none; }
+.ds-disclosure summary::after { content: ""; width: var(--ds-icon-sm); height: var(--ds-icon-sm); margin-left: auto; background: var(--ds-color-ink-soft); -webkit-mask: icon(expand) center/contain no-repeat; mask: icon(expand) center/contain no-repeat; }
+.ds-disclosure[open] summary::after { rotate: 180deg; }
+.ds-disclosure > :not(summary) { padding-bottom: var(--ds-space-3); }
+
+/* Dock: the main action, always within reach of the thumb. It looks like the field that it opens */
+.ds-dock { position: fixed; z-index: 2; inset: auto 0 0; padding: 0 var(--ds-space-2) calc(var(--ds-space-2) + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.ds-dock::before { content: ""; position: absolute; z-index: -1; inset: -40px 0 0; background: linear-gradient(transparent, var(--ds-color-bg) 60%); }
+.ds-dock__field { display: flex; align-items: center; gap: var(--ds-space-1h); width: 100%; max-width: calc(var(--ds-content-width) - 2 * var(--ds-gutter)); min-height: 56px; margin: 0 auto; padding: 0 var(--ds-space-3); border: 0; border-radius: var(--ds-radius-pill); background: var(--ds-color-bg-inverted); color: var(--ds-color-ink-inverted); box-shadow: var(--ds-elevation-2); font-weight: var(--ds-weight-medium); text-align: left; pointer-events: auto; }
+.ds-dock__field:disabled { background: var(--ds-color-bg-disabled); color: var(--ds-color-ink-disabled); }
+
+/* Screen: covers everything for one task, with its field at the top so the keyboard never hides it */
+.ds-screen { width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ds-color-bg); color: var(--ds-color-ink); }
+.ds-screen[open] { display: flex; flex-direction: column; }
+.ds-screen__header { flex: none; display: flex; align-items: center; gap: var(--ds-space-2); width: 100%; max-width: var(--ds-content-width); margin: 0 auto; padding: var(--ds-space-2) var(--ds-gutter); }
+.ds-screen__header .ds-link { min-width: var(--ds-tap-target); }
+.ds-screen__header .ds-search { flex: 1; margin: 0; }
+.ds-screen__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--ds-space-1) max(var(--ds-gutter), calc((100% - var(--ds-content-width)) / 2 + var(--ds-gutter))) var(--ds-space-6); }
+
 /* Toast: it stays until closed, because it has actions */
 .ds-toast { position: fixed; z-index: 3; inset: auto var(--ds-space-2) calc(90px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0 var(--ds-space-1h); max-width: 420px; margin: 0 auto; padding: var(--ds-space-h) var(--ds-space-h) var(--ds-space-h) var(--ds-space-2); border: 1px solid var(--ds-color-line-strong); border-radius: var(--ds-radius-md); background: var(--ds-color-surface-overlay); box-shadow: var(--ds-elevation-3); }
 .ds-toast::before { content: ""; width: var(--ds-icon-md); height: var(--ds-icon-md); background: var(--ds-color-success-text); -webkit-mask: icon(success) center/contain no-repeat; mask: icon(success) center/contain no-repeat; }

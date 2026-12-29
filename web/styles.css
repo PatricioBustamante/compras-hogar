@@ -3,10 +3,27 @@
  * To change a color or size just for this app, redefine its variable here, for example:
  * :root { --ds-color-accent: #fa3e33; }
  */
+/* The total takes less room than in other screens, so the list starts sooner. */
+.total .ds-summary__figure { font-size: var(--ds-display-md); }
+.total { padding-bottom: var(--ds-space-2); }
+#title { padding-bottom: var(--ds-space-2); }
+.group-name { display: inline-flex; align-items: center; gap: var(--ds-space-1); }
+#list .ds-group-header { align-items: center; margin-top: var(--ds-space-4); }
+#results > section:first-child .ds-group-header { margin-top: var(--ds-space-1); }
+.hint { display: flex; align-items: center; gap: var(--ds-space-2); margin-top: var(--ds-space-2); padding: var(--ds-space-1) var(--ds-space-2); border-radius: var(--ds-radius-md); background: var(--ds-color-bg-deep); font-size: var(--ds-text-sm); line-height: 1.45; }
+/* Screen to add: what was just added stays in sight above the results. */
+.added:has(#added-text:empty) { display: none; }
+.added { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--ds-space-3); margin-bottom: var(--ds-space-2); padding: var(--ds-space-h) var(--ds-space-2); border-radius: var(--ds-radius-md); background: var(--ds-color-success-subtle); }
+.added p { flex: 1 1 11rem; padding: var(--ds-space-1) 0; overflow-wrap: anywhere; }
+.added div:not([hidden]) { display: flex; gap: var(--ds-space-3); }
+/* Quick settings in the detail. */
+.quick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-1) var(--ds-space-2); }
+.quick__label { font-weight: var(--ds-weight-medium); }
+.quick__choices { flex-wrap: wrap; margin: 0; padding: 0; }
+.stepper__value { min-width: 40px; text-align: center; font-weight: var(--ds-weight-medium); font-variant-numeric: tabular-nums; }
 /* Budget: the card opens the editor. */
 .budget { margin-bottom: var(--ds-space-3); }
 .budget__result { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-2); margin-top: var(--ds-space-1); font-size: var(--ds-text-sm); line-height: 1.45; }
-.budget__amounts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 var(--ds-space-2); color: var(--ds-color-ink-soft); font-size: var(--ds-text-sm); font-variant-numeric: tabular-nums; }
 .budget--over .budget__result { color: var(--ds-color-danger-text); font-weight: var(--ds-weight-medium); }
 .budget--empty { display: flex; align-items: center; justify-content: space-between; min-height: 56px; font-weight: var(--ds-weight-medium); }
 /* Product editor. */
@@ -29,7 +46,7 @@
 #room-list .ds-field { padding-bottom: var(--ds-space-2); }
 .after-list { margin-top: var(--ds-space-2); }
 /* Product detail. */
-.about { display: flex; align-items: center; gap: var(--ds-space-1h); color: var(--ds-color-ink-soft); }
+.about { display: flex; align-items: center; gap: var(--ds-space-1h); margin-bottom: var(--ds-space-3); color: var(--ds-color-ink-soft); }
 .about .ds-symbol { width: 48px; height: 48px; padding: 11px; border-radius: var(--ds-radius-md); background: var(--ds-color-bg-deep); color: var(--ds-color-ink); font-family: var(--ds-font-display); font-size: var(--ds-text-lg); }
 /* Rows while the list loads. */
 .loading-row { display: grid; gap: var(--ds-space-1); align-content: center; min-height: 80px; }
