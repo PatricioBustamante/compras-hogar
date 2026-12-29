@@ -2,184 +2,117 @@
   "$description": "Semantic tokens for the light theme.",
   "color": {
     "$type": "color",
-    "background": {
-      "$value": "{primitive.gray.50}",
+    "bg": {
+      "$value": "{primitive.paper.100}",
       "$description": "Page background"
     },
-    "group": {
-      "$value": "{primitive.white}",
-      "$description": "Lists and groups"
+    "bg-deep": {
+      "$value": "{primitive.paper.200}",
+      "$description": "Track, chosen option and hover"
     },
-    "sheet-background": {
-      "$value": "{primitive.gray.50}",
-      "$description": "Sheet background"
+    "bg-inverted": {
+      "$value": "{primitive.ink.900}",
+      "$description": "Primary button and selection"
     },
-    "sheet-group": {
-      "$value": "{primitive.white}",
-      "$description": "Lists inside a sheet"
+    "bg-disabled": {
+      "$value": "{primitive.gray.200}",
+      "$description": "Control that is not available"
     },
-    "text": {
-      "$value": "{primitive.black}",
-      "$description": "Primary text"
+    "bg-translucent": {
+      "$value": "{primitive.paper.a72}",
+      "$description": "Bar over content. The dark value fixes the Figma variable, which keeps the light one"
     },
-    "text-secondary": {
-      "$value": "{primitive.gray.500}",
-      "$description": "Secondary details"
+    "surface-raised": {
+      "$value": "{primitive.paper.50}",
+      "$description": "Fields and cards"
     },
-    "text-on-fill": {
+    "surface-overlay": {
+      "$value": "{primitive.white.100}",
+      "$description": "Sheets, toasts and floating tabs"
+    },
+    "ink": {
+      "$value": "{primitive.ink.900}",
+      "$description": "Main text"
+    },
+    "ink-soft": {
+      "$value": "{primitive.ink.700}",
+      "$description": "Secondary text"
+    },
+    "ink-mute": {
+      "$value": "{primitive.ink.500}",
+      "$description": "Labels and details. In dark, ink-faint: ink-mute is too weak for small text"
+    },
+    "ink-disabled": {
       "$value": "{primitive.gray.550}",
-      "$description": "Placeholder on a fill"
+      "$description": "Text that is not available"
     },
-    "separator": {
-      "$value": "{primitive.gray.100}",
+    "ink-inverted": {
+      "$value": "{primitive.paper.100}",
+      "$description": "Text on bg-inverted"
+    },
+    "line": {
+      "$value": "{primitive.ink.a12}",
       "$description": "Lines between rows"
     },
-    "fill": {
-      "$value": "{primitive.gray.100}",
-      "$description": "Secondary button and search"
+    "line-strong": {
+      "$value": "{primitive.ink.a12}",
+      "$description": "Border of a card"
     },
-    "segment": {
-      "$value": "{primitive.white}",
-      "$description": "Chosen option in a segmented control"
+    "line-control": {
+      "$value": "{primitive.gray.500}",
+      "$description": "Border of fields, checkboxes and radios"
     },
-    "action": {
-      "$value": "{primitive.blue.600}",
-      "$description": "Primary action and selection background"
+    "accent": {
+      "$value": "{primitive.red.500}",
+      "$description": "Brand red: focus and graphics, never small text"
     },
-    "on-action": {
-      "$value": "{primitive.white}",
-      "$description": "Text on the action color"
+    "accent-text": {
+      "$value": "{primitive.red.600}",
+      "$description": "Red for text and progress"
     },
-    "action-text": {
-      "$value": "{primitive.blue.600}",
-      "$description": "Tappable text"
+    "accent-warm-text": {
+      "$value": "{primitive.orange.600}",
+      "$description": "End of the gradient in an emphasized title"
     },
-    "success": {
-      "$value": "{primitive.green.600}",
+    "accent-pressed": {
+      "$value": "{primitive.crimson.700}",
+      "$description": "Primary button while pressed"
+    },
+    "success-text": {
+      "$value": "{primitive.green.700}",
       "$description": "Positive detail"
     },
-    "danger": {
-      "$value": "{primitive.red.600}",
-      "$description": "Errors and destructive actions"
+    "success-subtle": {
+      "$value": "{primitive.green.100}",
+      "$description": "Background of a positive badge"
     },
-    "danger-on-fill": {
-      "$value": "{primitive.red.700}",
-      "$description": "Destructive action on a fill"
+    "warning-text": {
+      "$value": "{primitive.amber.700}",
+      "$description": "Something to review"
     },
-    "selection": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "alpha": 0.07,
-        "hex": "#000000"
-      },
-      "$description": "Current tab"
+    "warning-subtle": {
+      "$value": "{primitive.amber.100}",
+      "$description": "Background of a warning"
     },
-    "glass": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          1.0,
-          1.0,
-          1.0
-        ],
-        "alpha": 0.86,
-        "hex": "#ffffff"
-      },
-      "$description": "Floating bars and buttons"
+    "danger-text": {
+      "$value": "{primitive.crimson.700}",
+      "$description": "Errors and deleting"
     },
-    "glass-solid": {
-      "$value": "{primitive.white}",
-      "$description": "Glass without transparency"
+    "danger-subtle": {
+      "$value": "{primitive.crimson.100}",
+      "$description": "Background of an error"
     },
-    "glass-border": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "alpha": 0.08,
-        "hex": "#000000"
-      },
-      "$description": "Glass border"
+    "danger-solid": {
+      "$value": "{primitive.crimson.700}",
+      "$description": "Button that deletes"
+    },
+    "on-danger": {
+      "$value": "{primitive.paper.100}",
+      "$description": "Text on danger-solid"
     },
     "scrim": {
-      "$value": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "alpha": 0.4,
-        "hex": "#000000"
-      },
-      "$description": "Dims the page behind a sheet"
-    },
-    "category-1": {
-      "$value": "{primitive.pink.600}",
-      "$description": "Category 1"
-    },
-    "category-2": {
-      "$value": "{primitive.blue.600}",
-      "$description": "Category 2"
-    },
-    "category-3": {
-      "$value": "{primitive.teal.600}",
-      "$description": "Category 3"
-    },
-    "category-4": {
-      "$value": "{primitive.orange.600}",
-      "$description": "Category 4"
-    },
-    "category-5": {
-      "$value": "{primitive.indigo.600}",
-      "$description": "Category 5"
-    },
-    "category-6": {
-      "$value": "{primitive.brown.600}",
-      "$description": "Category 6"
-    },
-    "on-category": {
-      "$value": "{primitive.white}",
-      "$description": "Symbol on a category color"
-    }
-  },
-  "shadow": {
-    "$type": "shadow",
-    "$value": {
-      "color": {
-        "colorSpace": "srgb",
-        "components": [
-          0.0,
-          0.0,
-          0.0
-        ],
-        "alpha": 0.08,
-        "hex": "#000000"
-      },
-      "offsetX": {
-        "value": 0,
-        "unit": "px"
-      },
-      "offsetY": {
-        "value": 4,
-        "unit": "px"
-      },
-      "blur": {
-        "value": 24,
-        "unit": "px"
-      },
-      "spread": {
-        "value": 0,
-        "unit": "px"
-      }
+      "$value": "{primitive.ink.a60}",
+      "$description": "Behind a sheet"
     }
   }
 }

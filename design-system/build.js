@@ -21,6 +21,7 @@ function resolve(value) {
 
 function toCss(value) {
   value = resolve(value);
+  if (Array.isArray(value) && value[0].color) return value.map(toCss).join(', ');
   if (Array.isArray(value)) return value.map(v => /\s/.test(v) ? '"' + v + '"' : v).join(', ');
   if (value.unit) return value.value + value.unit;
   if (value.components) {
@@ -39,7 +40,6 @@ for (const [name, token] of Object.entries(light.color)) {
   const [a, b] = [toCss(token.$value), toCss(dark.color[name].$value)];
   add('color-' + name, a === b ? a : 'light-dark(' + a + ', ' + b + ')');
 }
-add('shadow', toCss(light.shadow.$value));
 for (const [group, node] of Object.entries(base)) {
   if (group.startsWith('$') || group === 'primitive') continue;
   if (node.$value !== undefined) { add(group, toCss(node.$value)); continue; }
@@ -48,12 +48,17 @@ for (const [group, node] of Object.entries(base)) {
 const tokens = '/* Generated from tokens/. Do not edit: change the .json files and run node build.js */\n:root {\n  color-scheme: light dark;\n' + lines.join('\n') + '\n}\n';
 write('css/tokens.css', tokens);
 
+// The styles use an icon as a mask with icon(name).
+const styles = [read('css/base.css'), read('css/components.css')].join('\n').replace(/icon\(([\w-]+)\)/g, (_, name) =>
+  'url("data:image/svg+xml,' + encodeURIComponent(read('icons/' + name + '.svg').trim().replace('currentColor', '#000')) + '")');
+
 const { version } = JSON.parse(read('package.json'));
-const system = '/* Design system ' + version + '. Generated file: do not edit. */\n' + [tokens, read('css/base.css'), read('css/components.css')].join('\n');
+const system = '/* Design system ' + version + '. Generated file: do not edit. */\n' + tokens + '\n' + styles;
 write('dist/system.css', system);
+fs.cpSync(path.join(__dirname, 'fonts'), path.join(__dirname, 'dist/fonts'), { recursive: true });
 
 const icons = Object.fromEntries(fs.readdirSync(path.join(__dirname, 'icons')).filter(f => f.endsWith('.svg')).sort()
-  .map(f => [f.slice(0, -4), read('icons/' + f).replace(/<metadata>[\s\S]*?<\/metadata>/g, '').trim()]));
+  .map(f => [f.slice(0, -4), read('icons/' + f).trim()]));
 const usage = Object.fromEntries(Object.entries(light.color).filter(([n]) => !n.startsWith('$')).map(([n, t]) => [n, t.$description]));
 write('guide.html', read('src/guide.html')
   .replace('/* SYSTEM */', () => system)

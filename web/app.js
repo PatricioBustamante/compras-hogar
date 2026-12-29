@@ -97,7 +97,7 @@ function errorText(error) {
 }
 
 function showError(id, error) {
-  $(id).textContent = error ? errorText(error) : '';
+  $(id).replaceChildren(create('span', '', error ? errorText(error) : ''));
   $(id).hidden = !error;
 }
 
@@ -140,15 +140,6 @@ function shortDate(day) {
 const DAYS_UNTIL_OLD = 30;
 const isOld = o => o.price !== null && Boolean(o.updated) && (toDate(today()) - toDate(o.updated)) / 864e5 > DAYS_UNTIL_OLD;
 
-// Each room always has the same color, based on its order in the spreadsheet.
-const colorOf = room => 'ds-category-' + (rooms().indexOf(room) % 6 + 1);
-
-function coloredSymbol(icon, name, room) {
-  const s = symbol(icon, name);
-  s.classList.add(colorOf(room));
-  return s;
-}
-
 // ---------- List ----------
 
 function render() {
@@ -164,7 +155,19 @@ function render() {
   renderTotal(chosen);
   if (ready) renderRooms();
   if (ready) renderBudget();
-  $('list').replaceChildren(...(!ready ? [] : searching ? results($('search').value.trim()) : groups(chosen)).filter(Boolean));
+  $('list').replaceChildren(...(loadState === 'loading' ? [loadingRows()] : !ready ? [] : searching ? results($('search').value.trim()) : groups(chosen)).filter(Boolean));
+}
+
+/** The shape of the list while it loads. The text above says so in words. */
+function loadingRows() {
+  const box = create('div', 'ds-group');
+  box.setAttribute('aria-hidden', 'true');
+  box.append(...[1, 2, 3, 4].map(() => {
+    const row = create('div', 'loading-row');
+    row.append(create('span', 'ds-skeleton'), create('span', 'ds-skeleton'));
+    return row;
+  }));
+  return box;
 }
 
 function renderTotal(products) {
@@ -186,28 +189,31 @@ function budgetFor(room) {
 
 function renderBudget() {
   const box = $('budget'), budget = budgetFor(activeRoom);
-  box.className = 'ds-group budget' + (budget === null ? ' budget--empty' : '');
-  if (budget === null) return box.replaceChildren(t('setBudget', activeRoom));
+  box.className = 'ds-card budget' + (budget === null ? ' budget--empty' : '');
+  const arrow = create('span', 'ds-symbol');
+  arrow.innerHTML = '{{icon:next}}';
+  if (budget === null) return box.replaceChildren(t('setBudget', activeRoom), arrow);
 
   const products = data.products.filter(p => activeRoom === '' || p.room === activeRoom);
   const spent = sum(products.filter(p => p.status === 'bought')), planned = sum(products.filter(p => p.status === 'pending'));
   const left = budget - spent, rest = left - planned;
-  const line = (tag, ...texts) => {
-    const e = create('span');
-    e.append(...texts.map(text => create(tag, '', text)));
+  const line = (className, ...texts) => {
+    const e = create('span', className);
+    e.append(...texts.map(text => typeof text === 'string' ? create('span', '', text) : text));
     return e;
   };
   // If everything does not fit in the budget, the bar shows the proportion between both parts.
-  const bar = create('span', 'budget__bar'), full = Math.max(budget, spent + planned) || 1;
+  const bar = create('span', 'ds-progress__bar'), full = Math.max(budget, spent + planned) || 1;
   bar.setAttribute('aria-hidden', 'true');
   bar.append(...[spent, planned].map(part => {
-    const e = create('i');
+    const e = create('span');
     e.style.width = part / full * 100 + '%';
     return e;
   }));
-  const parts = [line('span', activeRoom ? t('budgetOf', activeRoom) : t('budget'), money(budget)), bar,
-    line('small', t('spent', money(spent)), left < 0 ? t('overspent', money(-left)) : t('left', money(left)))];
-  if (planned) parts.push(create('small', 'budget__result', rest < 0 ? t('listExceeds', money(-rest)) : t('listFits', money(rest))));
+  const result = !planned ? '' : rest < 0 ? t('listExceeds', money(-rest)) : t('listFits', money(rest));
+  const parts = [line('ds-progress__label', activeRoom ? t('budgetOf', activeRoom) : t('budget'), money(budget)), bar,
+    line('budget__amounts', t('spent', money(spent)), left < 0 ? t('overspent', money(-left)) : t('left', money(left))),
+    line('budget__result', result, arrow)];
   box.classList.toggle('budget--over', rest < 0);
   box.replaceChildren(...parts);
 }
@@ -230,8 +236,7 @@ function renderRooms() {
   };
   $('rooms').replaceChildren(filter('', t('all')), ...rooms().filter(Boolean).map(room => {
     const b = filter(room, room), type = roomType(room);
-    b.classList.add(colorOf(room));
-    if (type) b.prepend(coloredSymbol(ROOM_TYPES[type].icon, room, room));
+    if (type) b.prepend(symbol(ROOM_TYPES[type].icon, room));
     return b;
   }), editRoomsButton());
   $('rooms').scrollLeft = position;
@@ -240,7 +245,7 @@ function renderRooms() {
 function editRoomsButton() {
   const b = create('button', 'ds-filter');
   b.type = 'button';
-  b.innerHTML = '<span class="ds-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 0l.5.5a2.1 2.1 0 0 1 0 3L8.5 19z"/></svg></span>';
+b.innerHTML = '{{icon:edit}}';
   b.append(t('edit'));
   b.setAttribute('aria-label', t('editRooms'));
   b.onclick = openRooms;
@@ -262,7 +267,6 @@ function emptyState() {
 
 function message(title, text) {
   const box = create('div', 'ds-empty-state');
-  box.innerHTML = '<svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.500h14l.8 10a2 2 0 0 1-2 2H6.200a2 2 0 0 1-2-2zM8.500 11V7a3.500 3.500 0 0 1 7 0v4"/></svg>';
   box.append(create('h2', '', title), create('p', '', text));
   return box;
 }
@@ -294,7 +298,7 @@ function group(title, products, withRoom) {
 const withQuantity = p => p.name + (p.quantity > 1 ? ' × ' + p.quantity : '');
 
 function productItem(p, withRoom) {
-  const item = create('li', 'ds-item ' + colorOf(p.room)), open = create('button', 'ds-item__action'), text = create('span', 'ds-item__text');
+  const item = create('li', 'ds-item'), open = create('button', 'ds-item__action'), text = create('span', 'ds-item__text');
   const bought = p.status === 'bought', best = sorted(p)[0], price = amountOf(p);
   const detail = [withRoom && roomName(p.room), bought ? p.boughtOn && t('boughtOn', shortDate(p.boughtOn)) : price !== null && best.store].filter(Boolean).join(' · ');
   open.type = 'button';
@@ -315,7 +319,6 @@ function productItem(p, withRoom) {
 // ---------- Mark as bought ----------
 
 let lastChange = 0;
-let toastTimer;
 
 // Shown right away and saved in the background.
 // Undo gives back the purchase that the product had.
@@ -333,17 +336,16 @@ async function toggle(p, withToast = true, purchase = null) {
     const checkboxes = document.querySelectorAll('.ds-checkbox');
     if (position >= 0 && checkboxes.length) checkboxes[Math.min(position, checkboxes.length - 1)].focus({ preventScroll: true });
   }, position >= 0 ? 220 : 0);
-  clearTimeout(toastTimer);
   $('toast').hidden = !withToast;
   if (withToast) {
     $('toast-text').textContent = t(status === 'bought' ? 'nowBought' : 'nowToBuy', p.name);
+    // It has actions, so it stays until it is closed or another one takes its place.
     $('undo').onclick = () => toggle(data.products.find(x => x.id === p.id) || current, false, previous);
     $('record').hidden = status !== 'bought';
     $('record').onclick = () => {
       $('toast').hidden = true;
       openPurchase(data.products.find(x => x.id === p.id) || current);
     };
-    toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
   }
   try {
     const newData = await save('setStatus', p.id, status, purchase);
@@ -368,14 +370,14 @@ function priceRow(o, p, best, compare) {
     row.href = o.link;
     row.target = '_blank';
     row.rel = 'noopener noreferrer';
-    if (o.store) store.append(create('small', '', t('viewInStore')));
+    if (o.store) store.append(create('small', 'ds-row__link', t('viewInStore')));
   }
   if (cost !== null) {
     if (p.quantity > 1 || o.shipping) store.append(create('small', '', t('costDetail', p.quantity, money(o.price), o.shipping ? money(o.shipping) : '')));
-    if (o.updated) store.append(create('small', isOld(o) ? 'old-price' : '', t(isOld(o) ? 'oldPrice' : 'priceDate', shortDate(o.updated))));
+    if (o.updated) store.append(create('small', isOld(o) ? 'ds-note--warning' : '', t(isOld(o) ? 'oldPrice' : 'priceDate', shortDate(o.updated))));
   }
   if (cost !== null && compare) {
-    price.append(cost === best ? create('small', 'ds-row__positive', t('bestPrice')) : create('small', '', t('priceDifference', money(cost - best))));
+    price.append(cost === best ? create('span', 'ds-badge ds-badge--success', t('bestPrice')) : create('small', '', t('priceDifference', money(cost - best))));
   }
   row.append(store, price);
   const item = create('li');
@@ -385,9 +387,9 @@ function priceRow(o, p, best, compare) {
 
 function openDetail(p) {
   const options = sorted(p), best = bestCost(p);
-  const hero = create('div', 'ds-hero'), name = create('h3', '', withQuantity(p)), list = create('ul', 'ds-group');
-  name.id = 'detail-name';
-  hero.append(coloredSymbol(iconFor(p.name), p.name, p.room), name, create('p', '', roomName(p.room) + ' · ' + t('withPriority')[p.priority]));
+  const about = create('div', 'about'), list = create('ul', 'ds-group');
+  $('detail-name').textContent = withQuantity(p);
+  about.append(symbol(iconFor(p.name), p.name), create('p', '', roomName(p.room) + ' · ' + t('withPriority')[p.priority]));
   if (options.length) {
     const compare = options.filter(o => o.price !== null).length > 1;
     list.append(...options.map(o => priceRow(o, p, best, compare)));
@@ -395,7 +397,7 @@ function openDetail(p) {
   } else {
     list.append(create('li', 'ds-row', t('noPricesYet')));
   }
-  const parts = [hero, ...(p.status === 'bought' ? purchaseSection(p) : []), create('h3', 'ds-group-header', t('prices')), list];
+  const parts = [about, ...(p.status === 'bought' ? purchaseSection(p) : []), create('h3', 'ds-group-header', t('prices')), list];
   if (p.notes) {
     const box = create('div', 'ds-group');
     box.append(create('p', 'ds-row ds-row--prose', p.notes));
@@ -408,12 +410,12 @@ function openDetail(p) {
   $('buy').onclick = () => { $('detail').close(); toggle(p); };
   $('edit').onclick = () => { $('detail').close(); openEditor(p); };
   if (!$('detail').open) $('detail').showModal();
-  $('detail-body').scrollTop = 0;
+  $('detail-body').parentElement.scrollTop = 0;
 }
 
 /** For old prices that were checked and are still right. */
 function confirmRow(p) {
-  const item = create('li'), b = create('button', 'ds-row', t('pricesUnchanged'));
+  const item = create('li'), b = create('button', 'ds-link', t('pricesUnchanged'));
   b.type = 'button';
   b.onclick = async () => {
     b.disabled = true;
@@ -515,25 +517,26 @@ async function sendForm(sheet, error, button, name, getArguments, use = receive)
 // ---------- Editor ----------
 
 function field(label, className, value, attributes) {
-  const row = create('label', 'ds-row'), input = create('input', className);
+  const row = create('label', 'ds-field'), input = create('input', 'ds-input ' + className);
   Object.assign(input, { autocomplete: 'off', value: value }, attributes);
   row.append(create('span', '', label), input);
   return row;
 }
 
 function addOption(o = { id: '', store: '', price: null, link: '', shipping: null }) {
-  const box = create('div', 'ds-group');
+  const box = create('div', 'ds-card'), fields = create('div', 'ds-fields store-fields'), amounts = create('div', 'pair');
   box.dataset.id = o.id;
   box.setAttribute('role', 'group');
   box.setAttribute('aria-label', t('priceInStore'));
-  const remove = create('button', 'ds-row ds-row--danger', t('removeStore'));
+  const remove = create('button', 'ds-link ds-link--danger remove-store', t('removeStore'));
   remove.type = 'button';
   remove.onclick = () => { box.remove(); $('add-store').focus(); };
-  box.append(
-    field(t('store'), 'option-store', o.store, { placeholder: t('name') }),
+  amounts.append(
     field(t('price'), 'option-price', o.price === null ? '' : formatNumber(o.price), { inputMode: 'numeric', placeholder: '$0' }),
-    field(t('shipping'), 'option-shipping', o.shipping === null ? '' : formatNumber(o.shipping), { inputMode: 'numeric', placeholder: '$0' }),
-    field(t('link'), 'option-link', o.link, { inputMode: 'url', placeholder: t('optional') }), remove);
+    field(t('shipping'), 'option-shipping', o.shipping === null ? '' : formatNumber(o.shipping), { inputMode: 'numeric', placeholder: '$0' }));
+  fields.append(field(t('store'), 'option-store', o.store, { placeholder: t('storePlaceholder') }), amounts,
+    field(t('link'), 'option-link', o.link, { inputMode: 'url', placeholder: t('optional') }));
+  box.append(fields, remove);
   $('options').append(box);
   return box;
 }
@@ -548,7 +551,6 @@ function renderIdeas() {
   const text = plain($('name').value);
   const ideas = editing ? [] : suggestions($('room').value).filter(n => plain(n).includes(text) && plain(n) !== text).slice(0, 6);
   $('ideas').hidden = !ideas.length;
-  $('product-fields').style.marginTop = ideas.length ? '' : 'var(--ds-space-6)';
   $('ideas').replaceChildren(...ideas.map(n => {
     const b = create('button', 'ds-filter', n);
     b.type = 'button';
@@ -564,7 +566,7 @@ function openEditor(p, name = '') {
   $('notes').value = p ? p.notes : '';
   $('quantity').value = p ? p.quantity : 1;
   $('priorities').replaceChildren(...PRIORITIES.map(priority => {
-    const label = create('label'), input = create('input');
+    const label = create('label', 'ds-radio'), input = create('input');
     Object.assign(input, { type: 'radio', name: 'priority', value: priority, checked: priority === (p ? p.priority : 'medium') });
     label.append(input, t('priorities')[priority]);
     return label;
@@ -667,7 +669,7 @@ function renderDraft() {
 }
 
 function roomRow(room, i) {
-  const row = create('div', 'ds-row room-row ds-category-' + (i % 6 + 1)), input = create('input'), remove = create('button', 'ds-icon-button');
+  const row = create('div', 'ds-row room-row'), input = create('input', 'ds-input'), remove = create('button', 'ds-icon-button ds-icon-button--plain');
   const drawSymbol = () => symbol(ROOM_TYPES[roomType(room.name)]?.icon, room.name.trim() || '?');
   Object.assign(input, { value: room.name, autocomplete: 'off', maxLength: 40, placeholder: t('roomName') });
   input.setAttribute('aria-label', t('roomName'));
@@ -679,7 +681,7 @@ function roomRow(room, i) {
   };
   remove.type = 'button';
   remove.setAttribute('aria-label', t('removeRoom', room.name.trim()));
-  remove.innerHTML = '<svg class="ds-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M6 7l1 13h10l1-13M9 7V4h6v3M10 11v5M14 11v5"/></svg>';
+  remove.innerHTML = '{{icon:delete}}';
   remove.disabled = draft.filter(r => !r.removed).length === 1;
   remove.onclick = () => {
     draft.forEach(r => { if (r.moveTo === room) r.moveTo = null; });
@@ -695,7 +697,7 @@ function roomRow(room, i) {
 /** A removed room can be restored until the list is saved. If it has products, they need a new room. */
 function removedRows(room) {
   const i = draft.indexOf(room), count = productsIn(room);
-  const row = create('div', 'ds-row room-row'), text = create('span', 'ds-row__text'), undo = create('button', 'ds-button', t('undo'));
+  const row = create('div', 'ds-row room-row'), text = create('span', 'ds-row__text'), undo = create('button', 'ds-link', t('undo'));
   text.append(create('s', '', room.original), create('small', '', t('roomRemoved')));
   undo.type = 'button';
   undo.dataset.room = i;
@@ -707,12 +709,13 @@ function removedRows(room) {
   row.append(text, undo);
   if (!count) return [row];
 
-  const move = create('label', 'ds-row'), select = create('select');
+  const move = create('label', 'ds-field'), box = create('span', 'ds-select'), select = create('select', 'ds-input');
   const options = draft.flatMap((r, j) => r.removed ? [] : [Object.assign(create('option', '', r.name), { value: j })]);
   select.append(Object.assign(create('option', '', t('choose')), { value: '' }), ...options);
   select.value = room.moveTo ? draft.indexOf(room.moveTo) : '';
   select.onchange = () => { room.moveTo = select.value === '' ? null : draft[select.value]; };
-  move.append(create('span', '', t('moveProducts', count)), select);
+  box.append(select);
+  move.append(create('span', '', t('moveProducts', count)), box);
   return [row, move];
 }
 
@@ -786,14 +789,15 @@ function openSettings() {
 
 let creating = false; // whether the access screen creates an account or signs in
 
-function showAccess(create, error) {
-  creating = create;
+function showAccess(withInvitation, error) {
+  creating = withInvitation;
   const signedOut = !session;
   ['bar', 'content', 'tabs'].forEach(id => { $(id).hidden = signedOut; });
   $('access').hidden = !signedOut;
   if (!signedOut) return;
   $('toast').hidden = true;
-  $('access-title').textContent = t(creating ? 'signUp' : 'signIn');
+  const [start, emphasis] = t(creating ? 'signUpTitle' : 'signInTitle');
+  $('access-title').replaceChildren(start, create('em', '', emphasis));
   $('access-intro').textContent = t(creating ? 'signUpIntro' : 'signInIntro');
   $('access-send').textContent = t(creating ? 'signUp' : 'signIn');
   $('access-switch').textContent = t(creating ? 'haveAccount' : 'haveInvitation');
@@ -898,7 +902,7 @@ let loadError;
 
 function showLoadError() {
   showError('error', loadError);
-  const retry = create('button', '', t('tryAgain'));
+  const retry = create('button', 'ds-link', t('tryAgain'));
   retry.type = 'button';
   retry.onclick = load;
   $('error').append(retry);
@@ -931,6 +935,7 @@ $('confirm-delete').onclick = () => { $('delete-alert').close(); submit('deleteP
 $('cancel').onclick = () => $('editor').close();
 $('name').oninput = $('room').onchange = renderIdeas;
 $('add-store').onclick = () => addOption().querySelector('.option-store').focus();
+$('close-toast').onclick = () => { $('toast').hidden = true; };
 $('close-detail').onclick = () => $('detail').close();
 $('add').onclick = () => openEditor(null, view === 'search' ? $('search').value.trim() : '');
 $('open-settings').onclick = openSettings;
@@ -974,6 +979,7 @@ $('close-invite').onclick = () => $('invite').close();
 $('copy-invite').onclick = copyInvite;
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   view = b.dataset.view;
+  $('toast').hidden = true;
   render();
   scrollTo(0, 0);
   if (view === 'search') $('search').focus();

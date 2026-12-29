@@ -106,4 +106,6 @@ Products, rooms, stores and notes are personal data and are never translated.
 - **For every project:** change `design-system/`, following its `README.md`.
 - **Only for this app:** redefine the variables in `web/styles.css`. Product icons and ideas are in `web/icons.js`.
 
+`{{icon:name}}` in `web/page.html` and `web/app.js` becomes an icon of the design system.
+
 Then run `node tools/build.js`.

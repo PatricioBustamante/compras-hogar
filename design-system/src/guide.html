@@ -10,51 +10,48 @@
 </style>
 <style>
   /* Only for this guide */
-  .g { max-width: 1000px; margin: 0 auto; padding: 0 var(--ds-space-4) 64px; }
-  header.g { padding-top: 48px; padding-bottom: 0; }
-  .g h1 { font-size: var(--ds-text-large-title); font-weight: var(--ds-weight-bold); }
-  .g > section { margin-top: 56px; }
-  .g > section > h2 { margin-bottom: var(--ds-space-3); font-size: var(--ds-text-title-2); font-weight: var(--ds-weight-bold); }
-  .g > section > p { max-width: 65ch; margin-bottom: var(--ds-space-3); }
-  .muted { max-width: 65ch; color: var(--ds-color-text-secondary); font-size: var(--ds-text-subheadline); }
-  .theme { max-width: 340px; margin-top: var(--ds-space-4); }
-  code, pre { font: .8rem/1.5 ui-monospace, Menlo, monospace; }
+  .g { max-width: 1000px; margin: 0 auto; padding: 0 var(--ds-gutter) var(--ds-space-8); }
+  header.g { padding-top: var(--ds-space-6); padding-bottom: 0; }
+  .g > h1 { font: var(--ds-weight-light) var(--ds-display-md)/1.1 var(--ds-font-display); letter-spacing: -.035em; }
+  .g > section { margin-top: var(--ds-space-7); }
+  .g > section > h2 { margin-bottom: var(--ds-space-2); font: var(--ds-weight-regular) var(--ds-text-xl)/1.25 var(--ds-font-display); letter-spacing: -.02em; }
+  .g > section > p { max-width: 65ch; margin-bottom: var(--ds-space-1h); }
+  .muted { max-width: 65ch; margin-block: var(--ds-space-1); color: var(--ds-color-ink-soft); font-size: var(--ds-text-sm); }
+  code, pre { font: var(--ds-text-xs)/1.5 var(--ds-font-mono); }
   code { overflow-wrap: anywhere; }
-  pre { overflow-x: auto; margin: 0; padding: var(--ds-space-4) 20px; border-radius: var(--ds-radius-group); background: var(--ds-color-group); }
-  .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--ds-space-5) var(--ds-space-4); }
-  .colors i { display: block; height: 64px; margin-bottom: var(--ds-space-2); border: .5px solid var(--ds-color-separator); border-radius: 16px; }
-  .samples > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-2) var(--ds-space-4); min-height: 52px; margin-left: 20px; padding: var(--ds-space-2) 20px var(--ds-space-2) 0; }
-  .samples > div + div { border-top: .5px solid var(--ds-color-separator); }
+  pre { overflow-x: auto; margin: 0; padding: var(--ds-space-2); border: 1px solid var(--ds-color-line-strong); border-radius: var(--ds-radius-md); background: var(--ds-color-surface-raised); }
+  .colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--ds-space-3) var(--ds-space-2); }
+  .colors i { display: block; height: 64px; margin-bottom: var(--ds-space-1); border: 1px solid var(--ds-color-line-strong); border-radius: var(--ds-radius-md); }
+  .samples > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-1) var(--ds-space-2); min-height: 52px; padding: var(--ds-space-1) 0; border-top: 1px solid var(--ds-color-line); }
   .samples code { width: 270px; }
-  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--ds-space-5) var(--ds-space-2); padding: var(--ds-space-5) var(--ds-space-4); }
-  .icons > div { display: grid; justify-items: center; gap: var(--ds-space-1); font-size: var(--ds-text-footnote); }
-  .icons svg { width: 28px; height: 28px; }
-  .piece { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--ds-space-4) 40px; align-items: start; padding: 32px 0; border-top: .5px solid var(--ds-color-separator); }
+  .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: var(--ds-space-3) var(--ds-space-1); }
+  .icons > div { display: grid; justify-items: center; gap: var(--ds-space-h); font-size: var(--ds-text-sm); }
+  .piece { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: var(--ds-space-2) var(--ds-space-5); align-items: start; padding: var(--ds-space-4) 0; border-top: 1px solid var(--ds-color-line-strong); }
   .piece > * { min-width: 0; }
-  .piece h3 { font-size: var(--ds-text-body); font-weight: var(--ds-weight-semibold); }
-  .piece dl { margin: var(--ds-space-2) 0; font-size: var(--ds-text-subheadline); }
-  .piece dt { margin-top: var(--ds-space-2); font-weight: var(--ds-weight-semibold); }
-  .piece dd { margin: 0; color: var(--ds-color-text-secondary); }
-  .piece summary { min-height: var(--ds-tap-target); padding: 10px 0; color: var(--ds-color-action-text); cursor: pointer; }
+  .piece h3 { font-weight: var(--ds-weight-medium); }
+  .piece dl { margin: var(--ds-space-1) 0; font-size: var(--ds-text-sm); }
+  .piece dt { margin-top: var(--ds-space-1); font-weight: var(--ds-weight-medium); }
+  .piece dd { margin: 0; color: var(--ds-color-ink-soft); }
+  .piece summary { min-height: var(--ds-tap-target); padding: 10px 0; cursor: pointer; }
   /* Floating pieces stay in place inside the guide */
-  .sample { --ds-gutter: var(--ds-space-4); display: flow-root; }
+  .sample { --ds-gutter: var(--ds-space-2); display: flow-root; }
   .sample > :is(.ds-tabs, .ds-toast, .ds-alert, .ds-bar) { position: static; margin: 0; }
   .sample > .ds-tabs { padding: 0; }
-  .sample > .ds-tabs::before { content: none; }
+  .sample > .ds-tabs::before, .sample > .ds-bar::before { content: none; }
   .sample > .ds-alert { display: block; }
-  .sample > .ds-sheet { display: flex; flex-direction: column; position: static; margin: 0; border-radius: var(--ds-radius-sheet); border: .5px solid var(--ds-color-separator); animation: none; }
+  .sample > .ds-sheet { display: flex; flex-direction: column; position: static; width: 100%; margin: 0; animation: none; }
   .sample > .ds-group-header { margin-top: 0; }
-  .button-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-3); }
+  .button-row { display: flex; flex-wrap: wrap; gap: var(--ds-space-1h); }
 </style>
 </head>
 <body>
 <header class="g">
   <h1>Design system</h1>
-  <p class="muted">Version <span id="version"></span>. Tokens, CSS components and icons for web apps, based on Apple's Human Interface Guidelines. Independent of any framework or project.</p>
-  <div class="ds-segmented theme" role="radiogroup" aria-label="Theme">
-    <label><input type="radio" name="theme" value="" checked>Automatic</label>
-    <label><input type="radio" name="theme" value="light">Light</label>
-    <label><input type="radio" name="theme" value="dark">Dark</label>
+  <p class="muted">Version <span id="version"></span>. Tokens, CSS components and icons for web apps, taken from the Design System file in Figma. Independent of any framework or project.</p>
+  <div class="ds-choices" role="radiogroup" aria-label="Theme">
+    <label class="ds-radio"><input type="radio" name="theme" value="" checked>Automatic</label>
+    <label class="ds-radio"><input type="radio" name="theme" value="light">Light</label>
+    <label class="ds-radio"><input type="radio" name="theme" value="dark">Dark</label>
   </div>
 </header>
 <main class="g">
@@ -68,18 +65,18 @@
     <h2>Adapt it to your brand</h2>
     <p>Redefine the variables after linking the system. Components pick up the change with no other edits.</p>
     <pre>:root {
-  --ds-color-action: #6d28d9;
-  --ds-color-action-text: light-dark(#6d28d9, #c4b5fd);
-  --ds-radius-group: 16px;
+  --ds-color-accent: #6d28d9;
+  --ds-color-accent-text: light-dark(#6d28d9, #c4b5fd);
+  --ds-font-display: Georgia, serif;
 }</pre>
     <p style="margin-top:12px">If you change colors, check that text keeps a contrast of 4.5 or higher.</p>
   </section>
   <section>
     <h2>Principles</h2>
-    <p><strong>Content first.</strong> Grouped lists on a quiet background, with no decoration. Space separates sections; boxes only hold lists and fields.</p>
-    <p><strong>Glass is only for what floats.</strong> Tabs, toasts and bar buttons. Never lists or text. It is a web approximation of Apple's Liquid Glass.</p>
-    <p><strong>The action color is for what you tap.</strong> One primary action per screen.</p>
-    <p><strong>Categories have their own color.</strong> There are six, with no fixed meaning. Always pair them with text.</p>
+    <p><strong>Content first.</strong> Large type, plenty of space and thin lines. Lists sit straight on the background; cards are for one thing that stands on its own.</p>
+    <p><strong>Three voices.</strong> Fraunces for titles and key figures, Geist for reading, Geist Mono for labels, details and buttons.</p>
+    <p><strong>Ink acts, red points.</strong> Buttons and selection use ink. Red is for focus, progress and one emphasized word.</p>
+    <p><strong>Color is never the only signal.</strong> States always have an icon or words.</p>
   </section>
   <section>
     <h2>Colors</h2>
@@ -89,21 +86,21 @@
   <section>
     <h2>Contrast</h2>
     <p>Text needs at least 4.5 and icons need 3. Computed from the colors you are seeing.</p>
-    <div class="ds-group samples" id="contrast"></div>
+    <div class="samples" id="contrast"></div>
   </section>
   <section>
     <h2>Type</h2>
-    <p>Uses each device's system font: San Francisco on Apple. On iPhone it follows the text size chosen in Settings.</p>
-    <div class="ds-group samples" id="type"></div>
+    <p>Fraunces, Geist and Geist Mono, in <code>fonts/</code>, under the SIL Open Font License. On iPhone the size follows the text size chosen in Settings.</p>
+    <div class="samples" id="type"></div>
   </section>
   <section>
     <h2>Spacing and shapes</h2>
-    <div class="ds-group samples" id="measures"></div>
+    <div class="samples" id="measures"></div>
   </section>
   <section>
     <h2>Icons</h2>
-    <p>Original 24 × 24 drawings in <code>icons/</code>. Paste the SVG into your HTML with <code>class="ds-icon"</code> and it takes the text color. Filled ones also use <code>ds-icon--filled</code>.</p>
-    <div class="ds-group icons" id="icons"></div>
+    <p>16 × 16 drawings in <code>icons/</code>, exported from Figma, except <code>settings</code>, <code>edit</code> and <code>delete</code>, which are not there and were drawn to match. Paste the SVG into your HTML with <code>class="ds-icon"</code> and it takes the text color.</p>
+    <div class="icons" id="icons"></div>
   </section>
   <section>
     <h2>Components</h2>
@@ -120,95 +117,97 @@
     return e;
   };
   /** SVG ready to paste, with the system class. */
-  const icon = name => ICONS[name].replace(/<svg[^>]*>/, '<svg class="ds-icon' + (/filled/.test(name) ? ' ds-icon--filled' : '') + '"' + (name === 'more' ? ' style="stroke-width:3"' : '') + ' viewBox="0 0 24 24" aria-hidden="true">');
+  const icon = name => ICONS[name].replace('<svg xmlns="http://www.w3.org/2000/svg"', '<svg class="ds-icon" aria-hidden="true"');
 
   const COMPONENTS = [
-    { name: 'Button', inline: true, use: 'Actions with text. The text states the result: "Save", not "OK".', avoid: 'More than one primary button per screen.', access: 'Always use <button>, or <a> when it leads to another page.', html:
+    { name: 'Button', inline: true, use: 'Actions with text. One primary per section. The text states the result: "Save", not "OK".', avoid: 'Moving inside a paragraph: use a link.', access: 'Always use <button>, or <a> when it leads to another page.', html:
 `<button class="ds-button ds-button--primary" type="button">Save</button>
 <button class="ds-button" type="button">Cancel</button>
+<button class="ds-button ds-button--danger" type="button">Delete</button>
 <button class="ds-button ds-button--primary" type="button" disabled>Saving…</button>
-<button class="ds-button ds-button--primary ds-button--large" type="button">Continue</button>` },
-    { name: 'Icon button', inline: true, use: 'Well-known bar actions: add, close, share.', avoid: 'When the icon needs explaining.', access: 'Needs an aria-label.', html:
+<button class="ds-link" type="button">Undo</button>` },
+    { name: 'Icon button', inline: true, use: 'Well-known actions: add, close, search.', avoid: 'When the icon needs explaining.', access: 'Needs an aria-label.', html:
 `<button class="ds-icon-button ds-icon-button--primary" type="button" aria-label="Add">${icon('add')}</button>
-<button class="ds-icon-button ds-glass" type="button" aria-label="Close">${icon('close')}</button>` },
-    { name: 'Top bar and title', use: 'Add ds-bar--compact once the large title scrolls away. The template includes the code. Use ds-bar__start for a button on the left.', avoid: 'More than two actions in the bar.', access: 'The small title repeats the h1: hide it with aria-hidden.', html:
+<button class="ds-icon-button" type="button" aria-label="Settings">${icon('settings')}</button>
+<button class="ds-icon-button ds-icon-button--plain" type="button" aria-label="Close">${icon('close')}</button>` },
+    { name: 'Top bar and title', use: 'Add ds-bar--compact once the title scrolls away. The template includes the code.', avoid: 'More than two actions in the bar.', access: 'The small title repeats the h1: hide it with aria-hidden.', html:
 `<header class="ds-bar ds-bar--compact">
   <span class="ds-bar__title" aria-hidden="true">Title</span>
   <button class="ds-icon-button ds-icon-button--primary" type="button" aria-label="Add">${icon('add')}</button>
 </header>
 <h1 class="ds-title">Title</h1>` },
-    { name: 'Tabs', use: 'Moving between two to four sections. One can be detached, such as search.', avoid: 'Actions such as add or save.', access: 'Mark the current one with aria-current="page".', html:
+    { name: 'Large title', use: 'The first screen, before entering. One or two emphasized words.', avoid: 'Inside the app, or a whole title in red.', access: 'The eyebrow is a paragraph, not a heading.', html:
+`<p class="ds-eyebrow">Section label</p>
+<h1 class="ds-title ds-title--large">A calm <em>start</em></h1>` },
+    { name: 'Tabs', use: 'Moving between two or three sections. One can be detached, such as search.', avoid: 'Actions such as add or save.', access: 'Mark the current one with aria-current="page".', html:
 `<nav class="ds-tabs" aria-label="Main">
-  <div class="ds-tabs__group ds-glass">
-    <button class="ds-tab" type="button" aria-current="page">${icon('home-filled')}Home</button>
-    <button class="ds-tab" type="button">${icon('person-filled')}Profile</button>
+  <div class="ds-tabs__group">
+    <button class="ds-tab" type="button" aria-current="page">Home</button>
+    <button class="ds-tab" type="button">Profile</button>
   </div>
-  <button class="ds-tab ds-tab--single ds-glass" type="button" aria-label="Search">${icon('search')}</button>
+  <button class="ds-tab ds-tab--single" type="button" aria-label="Search">${icon('search')}</button>
 </nav>` },
     { name: 'List with checkbox', use: 'Things to complete. The checkbox changes the state and the rest of the row opens the detail.', avoid: 'When the row has a single action: use Row.', access: 'Give the checkbox an aria-label with the item name.', html:
 `<h2 class="ds-group-header"><span>Group</span><span class="ds-group-header__detail">2 of 3</span></h2>
 <ul class="ds-group">
-  <li class="ds-item ds-category-1">
+  <li class="ds-item">
     <input class="ds-checkbox" type="checkbox" aria-label="First item, done">
-    <button class="ds-item__action" type="button"><span class="ds-item__text"><span class="ds-item__title">First item</span><span class="ds-item__detail">Category 1</span></span><span class="ds-item__value">Today</span></button>
+    <button class="ds-item__action" type="button"><span class="ds-item__text"><span class="ds-item__title">First item</span><span class="ds-item__detail">Detail</span></span><span class="ds-item__value">Today</span></button>
   </li>
-  <li class="ds-item ds-category-3">
+  <li class="ds-item">
     <input class="ds-checkbox" type="checkbox" aria-label="Second item, done" checked>
-    <button class="ds-item__action" type="button"><span class="ds-item__text"><span class="ds-item__title">Second item</span><span class="ds-item__detail">Category 3</span></span><span class="ds-item__value ds-item__value--empty">No date</span></button>
+    <button class="ds-item__action" type="button"><span class="ds-item__text"><span class="ds-item__title">Second item</span><span class="ds-item__detail">Detail</span></span><span class="ds-item__value ds-item__value--empty">No date</span></button>
   </li>
 </ul>
-<p class="ds-group-footer">Group footnote.</p>` },
-    { name: 'Row', use: 'A piece of data, a link or an action inside a group.', avoid: 'Text longer than two lines: use ds-row--prose.', access: 'If it can be tapped, it must be <a> or <button>.', html:
+<p class="ds-help">Help for the list.</p>` },
+    { name: 'Row', use: 'A piece of data, a link or an action inside a list.', avoid: 'Fields: use Field.', access: 'If it can be tapped, it must be <a> or <button>.', html:
 `<ul class="ds-group">
-  <li><a class="ds-row" href="#"><span class="ds-row__text"><span>Link</span><small>Detail</small></span><span class="ds-row__value">120<small class="ds-row__positive">Best</small></span></a></li>
-  <li><div class="ds-row"><span class="ds-row__text">Data</span><span class="ds-row__value">Value</span></div></li>
+  <li><a class="ds-row" href="#"><span class="ds-row__text"><span>Link</span><small class="ds-row__link">Open page</small></span><span class="ds-row__value">120<span class="ds-badge ds-badge--success">Best</span></span></a></li>
+  <li><div class="ds-row"><span class="ds-row__text"><span>Data</span><small class="ds-note--warning">Worth checking</small></span><span class="ds-row__value">Value</span></div></li>
   <li><button class="ds-row" type="button">Action</button></li>
   <li><button class="ds-row ds-row--danger" type="button">Delete</button></li>
 </ul>` },
-    { name: 'Fields', use: 'Forms. Label on the left, value on the right.', avoid: 'Using the placeholder as the field name.', access: 'Wrap each field in its <label>.', html:
-`<div class="ds-group">
-  <label class="ds-row"><span>Name</span><input placeholder="Required"></label>
-  <label class="ds-row"><span>Type</span><select><option>First</option><option>Second</option></select></label>
-  <label class="ds-row ds-row--tall"><span>Note</span><textarea rows="2" placeholder="Optional"></textarea></label>
+    { name: 'Badge', inline: true, use: 'A state in one or two words.', avoid: 'Categories or buttons.', access: 'The icon and the words say it, not only the color.', html:
+`<span class="ds-badge ds-badge--success">Ready</span>
+<span class="ds-badge ds-badge--warning">Check</span>` },
+    { name: 'Field', use: 'Forms. The label stays above the control.', avoid: 'Using the placeholder as the label.', access: 'Wrap each control in its <label>. Link the help with aria-describedby.', html:
+`<div class="ds-fields">
+  <label class="ds-field"><span>Name</span><input class="ds-input" placeholder="Ana Pérez"></label>
+  <label class="ds-field"><span>Type</span><span class="ds-select"><select class="ds-input"><option>First</option><option>Second</option></select></span></label>
+  <label class="ds-field"><span>Note</span><textarea class="ds-input" rows="2"></textarea></label>
 </div>` },
-    { name: 'Segmented control', use: 'Choosing one of two to four short options.', avoid: 'More options or longer text: use Choice list or a <select>.', access: 'They are radio buttons: arrow keys change them.', html:
-`<div class="ds-segmented" role="radiogroup" aria-label="Period">
-  <label><input type="radio" name="period" checked>Day</label>
-  <label><input type="radio" name="period">Month</label>
-  <label><input type="radio" name="period">Year</label>
-</div>` },
-    { name: 'Choice list', use: 'Settings with one option chosen from a list.', avoid: 'More than seven options: use a <select>.', access: 'They are radio buttons inside their <label>.', html:
-`<div class="ds-group" role="radiogroup" aria-label="Size">
-  <label class="ds-row ds-row--choice"><span>Small</span><input type="radio" name="size"></label>
-  <label class="ds-row ds-row--choice"><span>Medium</span><input type="radio" name="size" checked></label>
-  <label class="ds-row ds-row--choice"><span>Large</span><input type="radio" name="size"></label>
+    { name: 'Choice group', use: 'Choosing one of two to six options.', avoid: 'More than six: use a select.', access: 'They are radio buttons: arrow keys change them.', html:
+`<div class="ds-choices" role="radiogroup" aria-label="Size">
+  <label class="ds-radio"><input type="radio" name="size">Small</label>
+  <label class="ds-radio"><input type="radio" name="size" checked>Medium</label>
+  <label class="ds-radio"><input type="radio" name="size">Large</label>
 </div>` },
     { name: 'Filters', use: 'Narrowing a list by category.', avoid: 'Moving to another section: use Tabs.', access: 'Mark the chosen one with aria-pressed="true".', html:
 `<div class="ds-filters" role="group" aria-label="Filter">
-  <button class="ds-filter" type="button" aria-pressed="true">All<span class="ds-filter__count">8</span></button>
-  <button class="ds-filter ds-category-2" type="button" aria-pressed="false"><span class="ds-symbol">${icon('calendar')}</span>Category 2<span class="ds-filter__count">3</span></button>
+  <button class="ds-filter" type="button" aria-pressed="true">All</button>
+  <button class="ds-filter" type="button" aria-pressed="false">Category</button>
 </div>` },
     { name: 'Search', use: 'Searching within the content.', avoid: 'Lists with fewer than ten items.', access: 'Needs an aria-label: the placeholder is not enough.', html:
 `<form class="ds-search" role="search">
-  ${icon('search')}<input type="text" placeholder="Search" aria-label="Search">
+  ${icon('search')}<input class="ds-input" type="text" placeholder="Search" aria-label="Search">
 </form>` },
     { name: 'Summary', use: 'The most important figure on the screen.', avoid: 'More than one per screen.', access: 'Put the label before the figure.', html:
 `<div class="ds-summary">
-  <p>Total</p>
+  <p class="ds-label">Total</p>
   <p class="ds-summary__figure">1,280</p>
-  <p>Updated today</p>
+  <p class="ds-summary__detail">Updated today</p>
+</div>` },
+    { name: 'Card and progress', use: 'How much is done, and how much is planned in a softer red.', avoid: 'Waits of less than a second.', access: 'Hide the bar with aria-hidden and give the amounts in words.', html:
+`<div class="ds-card">
+  <p class="ds-progress__label"><span>Used</span><span>25 of 100</span></p>
+  <div class="ds-progress__bar" aria-hidden="true"><span style="width:25%"></span><span style="width:40%"></span></div>
+  <p>40 more are planned.</p>
 </div>` },
     { name: 'Sheet', use: 'Viewing or editing something without leaving the screen. Open it with showModal().', avoid: 'Opening a sheet on top of another.', access: 'Use <dialog>: it traps focus and closes with Escape.', html:
-`<dialog class="ds-sheet" aria-label="Detail">
-  <div class="ds-bar">
-    <button class="ds-icon-button ds-glass" type="button" aria-label="Close">${icon('close')}</button>
-    <h2>Detail</h2>
-    <button class="ds-button" type="button">Edit</button>
-  </div>
-  <div class="ds-sheet__body">
-    <div class="ds-hero"><span class="ds-symbol ds-category-5">${icon('calendar')}</span><h3>First item</h3><p>Category 5</p></div>
-  </div>
-  <div class="ds-sheet__footer"><button class="ds-button ds-button--primary ds-button--large" type="button">Continue</button></div>
+`<dialog class="ds-sheet" aria-label="First item">
+  <div class="ds-sheet__header"><h2>First item</h2><button class="ds-icon-button ds-icon-button--plain" type="button" aria-label="Close">${icon('close')}</button></div>
+  <div class="ds-sheet__body"><p>Content of the sheet.</p></div>
+  <div class="ds-sheet__footer"><button class="ds-button" type="button">Edit</button><button class="ds-button ds-button--primary" type="button">Continue</button></div>
 </dialog>` },
     { name: 'Alert', use: 'Confirming something that cannot be undone. Open it with showModal().', avoid: 'Informing: use Toast.', access: 'Put the non-destructive button first.', html:
 `<dialog class="ds-alert" role="alertdialog" aria-label="Delete this item?">
@@ -216,11 +215,13 @@
   <p>This cannot be undone.</p>
   <div><button class="ds-button" type="button">Cancel</button><button class="ds-button ds-button--danger" type="button">Delete</button></div>
 </dialog>` },
-    { name: 'Toast', use: 'Confirming an action and letting people undo it. Hide it after 6 seconds or more.', avoid: 'Errors that need fixing.', access: 'Use role="status" so it is announced.', html:
-`<div class="ds-toast ds-glass" role="status"><span>Item archived</span><button type="button">Undo</button></div>` },
+    { name: 'Toast', use: 'Confirming an action and letting people undo it. With actions, it stays until closed.', avoid: 'Errors that need fixing.', access: 'Use role="status" so it is announced.', html:
+`<div class="ds-toast" role="status"><span>Item archived</span><button class="ds-icon-button ds-icon-button--plain" type="button" aria-label="Close">${icon('close')}</button><div class="ds-toast__actions"><button class="ds-link" type="button">Undo</button></div></div>` },
     { name: 'Messages', use: 'An error says what to fix. An empty state says what to do.', avoid: 'Codes or technical wording.', access: 'Errors use role="alert".', html:
-`<div class="ds-error" role="alert">Enter a name to save.</div>
-<div class="ds-empty-state">${icon('tray')}<h2>No items yet</h2><p>Add the first one with the + button.</p></div>` }
+`<div class="ds-error" role="alert"><span>Enter a name to save.</span></div>
+<div class="ds-empty-state"><h2>No items yet</h2><p>Add the first one with the + button.</p></div>` },
+    { name: 'Skeleton', use: 'The shape of the content while it loads.', avoid: 'Buttons, or copying every detail.', access: 'Hide it with aria-hidden and say in words what is loading.', html:
+`<div aria-hidden="true"><span class="ds-skeleton" style="width:60%"></span></div>` }
   ];
   $('components').append(...COMPONENTS.map(c => {
     const box = create('article'), copy = create('div'), sample = create('div'), list = create('dl'), code = create('details'), pre = create('pre');
@@ -239,18 +240,21 @@
   $('components').addEventListener('submit', e => e.preventDefault());
 
   // Text, background and minimum: 4.5 for text and 3 for icons.
-  const PAIRS = [['text', 'background'], ['text', 'fill'], ['text-secondary', 'background'], ['text-secondary', 'group'], ['text-secondary', 'sheet-group'], ['text-on-fill', 'fill'], ['text', 'segment'],
-    ['on-action', 'action'], ['action-text', 'group'], ['action-text', 'sheet-group'], ['action-text', 'glass-solid'], ['success', 'sheet-group'], ['danger', 'group'], ['danger', 'sheet-group'], ['danger-on-fill', 'fill'],
-    ...[1, 2, 3, 4, 5, 6].flatMap(n => [['category-' + n, 'group', 3], ['on-category', 'category-' + n, 3]])];
+  const PAIRS = [['ink', 'bg'], ['ink-soft', 'bg'], ['ink-mute', 'bg'], ['ink-soft', 'surface-overlay'], ['ink-mute', 'surface-raised'], ['ink-inverted', 'bg-inverted'], ['accent-text', 'bg'], ['success-text', 'success-subtle'],
+    ['warning-text', 'warning-subtle'], ['warning-text', 'surface-overlay'], ['danger-text', 'surface-overlay'], ['ink', 'danger-subtle'], ['on-danger', 'danger-solid'], ['line-control', 'bg', 3], ['line-control', 'surface-overlay', 3], ['accent', 'bg', 3], ['accent', 'surface-overlay', 3], ['accent-warm-text', 'bg', 3]];
   const probe = document.body.appendChild(create('span'));
-  const rgb = name => {
+  // Some colors are translucent: what counts is how they look over their background.
+  const rgb = (name, under = 'bg') => {
     probe.style.color = 'var(--ds-color-' + name + ')';
-    return getComputedStyle(probe).color.match(/[\d.]+/g).slice(0, 3).map(Number);
+    const [r, g, b, alpha = 1] = getComputedStyle(probe).color.match(/[\d.]+/g).map(Number);
+    if (alpha === 1) return [r, g, b];
+    const behind = rgb(under === name ? 'bg' : under);
+    return [r, g, b].map((n, i) => n * alpha + behind[i] * (1 - alpha));
   };
   const hex = name => '#' + rgb(name).map(n => Math.round(n).toString(16).padStart(2, '0')).join('');
-  const luminance = name => rgb(name).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4)
+  const luminance = (name, under) => rgb(name, under).map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4)
     .reduce((t, n, i) => t + n * [.2126, .7152, .0722][i], 0);
-  const contrast = (a, b) => { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
+  const contrast = (a, b) => { const [x, y] = [luminance(a, b), luminance(b)].sort((m, n) => n - m); return (x + .05) / (y + .05); };
   const value = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const line = (name, ...parts) => { const d = create('div'); d.append(create('code', name), ...parts); return d; };
 
@@ -264,17 +268,16 @@
     $('contrast').replaceChildren(...PAIRS.map(([text, background, minimum = 4.5]) => {
       const n = contrast(text, background);
       return line(text + ' / ' + background,
-        create('span', 'Sample', 'padding:6px 14px;border:1px solid var(--ds-color-separator);border-radius:8px;font-weight:600;color:var(--ds-color-' + text + ');background:var(--ds-color-' + background + ')'),
+        create('span', 'Sample', 'padding:6px 14px;border:1px solid var(--ds-color-line-strong);border-radius:8px;color:var(--ds-color-' + text + ');background:var(--ds-color-' + background + ')'),
         create('span', n.toFixed(1) + (n >= minimum ? ', passes' : ', fails')));
     }));
   }
   $('version').textContent = VERSION;
-  $('type').append(...[['figure', 'semibold', 44], ['large-title', 'bold', 34], ['title-1', 'bold', 28], ['title-2', 'bold', 22], ['title-3', 'semibold', 20], ['body', 'regular', 17], ['subheadline', 'regular', 15], ['footnote', 'regular', 13], ['caption', 'semibold', 11]]
-    .map(([t, p, n]) => line('--ds-text-' + t, create('span', n + ' pt', 'width:48px'), create('span', 'Sample', 'line-height:1.2;font-size:var(--ds-text-' + t + ');font-weight:var(--ds-weight-' + p + ')'))));
+  $('type').append(...[['display-xl', 'light', 'display'], ['display-md', 'light', 'display'], ['text-xl', 'regular', 'display'], ['text-lg', 'regular', 'display'], ['text-base', 'regular', 'sans'], ['text-md', 'regular', 'sans'], ['text-sm', 'regular', 'sans'], ['text-xs', 'regular', 'mono'], ['text-2xs', 'regular', 'mono']]
+    .map(([t, p, f]) => line('--ds-' + t, create('span', 'Sample', 'line-height:1.2;font-family:var(--ds-font-' + f + ');font-size:var(--ds-' + t + ');font-weight:var(--ds-weight-' + p + ')'))));
   $('measures').append(
-    ...[1, 2, 3, 4, 5, 6, 7, 8].map(n => '--ds-space-' + n).concat('--ds-gutter').map(t => line(t, create('span', value(t), 'width:48px'), create('span', '', 'height:16px;background:var(--ds-color-action);width:var(' + t + ')'))),
-    ...['group', 'sheet', 'capsule'].map(n => '--ds-radius-' + n).map(t => line(t, create('span', value(t), 'width:48px'), create('span', '', 'width:120px;height:80px;border:2px solid var(--ds-color-action);border-radius:var(' + t + ')'))),
-    line('--ds-tap-target', create('span', value('--ds-tap-target'), 'width:48px'), create('span', '', 'width:var(--ds-tap-target);height:var(--ds-tap-target);background:var(--ds-color-action);border-radius:50%')));
+    ...['h', '1', '1h', '2', '3', '4', '5', '6', '7', '8', '10'].map(n => '--ds-space-' + n).concat('--ds-gutter').map(t => line(t, create('span', value(t), 'width:48px'), create('span', '', 'height:16px;background:var(--ds-color-ink);width:var(' + t + ')'))),
+    ...['sm', 'md', 'lg', 'pill'].map(n => '--ds-radius-' + n).map(t => line(t, create('span', value(t), 'width:48px'), create('span', '', 'width:120px;height:64px;border:1px solid var(--ds-color-ink);border-radius:var(' + t + ')'))));
   $('icons').append(...Object.keys(ICONS).map(n => { const d = create('div'); d.innerHTML = icon(n); d.append(create('span', n)); return d; }));
   document.querySelectorAll('[name=theme]').forEach(m => m.onchange = () => {
     if (m.value) document.documentElement.dataset.theme = m.value;

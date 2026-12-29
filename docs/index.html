@@ -7,12 +7,14 @@
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
 <!-- The page can only run its own code and talk to the backend in Google Apps Script, which answers from the second address. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'self'; form-action 'none'">
+<link rel="preload" href="fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <title>Compras del departamento</title>
-<style>:root { color-scheme: light dark; }</style>
+<style>:root { color-scheme: light dark; background: light-dark(#f4f1ec, #1a1a18); }</style>
 </head>
 <body>
 <div id="app"></div>
-<script src="app.js?v=a3db1c6b3f"></script>
+<script src="app.js?v=f96091e368"></script>
 </body>
 </html>
